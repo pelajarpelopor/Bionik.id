@@ -1,0 +1,2822 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bionik.id — Asisten Baca Adaptif untuk Disleksia</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter, Lexend, Atkinson Hyperlegible & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Lexend:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- OpenDyslexic Webfont CDN -->
+  <link href="https://fonts.cdnfonts.com/css/opendyslexic" rel="stylesheet">
+
+  <!-- PDF.js v3.11.174 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- Tesseract.js v5 -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    :root {
+      --sky-top: #7CB9FA;
+      --bg-cool: #F6F8FC;
+      --card-white: #FFFFFF;
+      --ink-primary: #14171A;
+      --ink-secondary: #525E6D;
+      --blue-primary: #1D74F5;
+      --blue-deep: #0B63E6;
+
+      /* Adaptive Paper Variables */
+      --paper-bg: #FDF8EE;
+      --paper-border: #EFE4CE;
+
+      /* Dynamic Reading Typography */
+      --reading-font: 'Lexend', sans-serif;
+      --reading-size: 20px;
+      --reading-line-height: 2.05;
+      --reading-letter-spacing: 0.05em;
+      --reading-word-spacing: 0.14em;
+    }
+
+    /* Anti-Glare Eye-Friendly Paper Themes */
+    [data-paper="warm-cream"] {
+      --paper-bg: #FDF8EE;
+      --paper-border: #EFE4CE;
+    }
+    [data-paper="pastel-yellow"] {
+      --paper-bg: #FEFBE8;
+      --paper-border: #F4E9B6;
+    }
+    [data-paper="soft-mint"] {
+      --paper-bg: #EEF7F2;
+      --paper-border: #CBE7D8;
+    }
+    [data-paper="calm-blue"] {
+      --paper-bg: #EDF4FC;
+      --paper-border: #CFE0F7;
+    }
+    [data-paper="clean-white"] {
+      --paper-bg: #FFFFFF;
+      --paper-border: #E2E8F0;
+    }
+
+    body {
+      background-color: var(--bg-cool);
+      background-image: linear-gradient(180deg, #7CB9FA 0%, #B7DAFC 15%, #E8F2FE 29%, #F6F8FC 44%, #F6F8FC 100%);
+      background-repeat: no-repeat;
+      background-size: 100% 820px;
+      color: var(--ink-primary);
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Signature 22px Rounded Card */
+    .bionik-card {
+      background-color: var(--card-white);
+      border-radius: 22px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+    }
+
+    /* Reading Canvas Surface */
+    .reading-sheet {
+      background-color: var(--paper-bg);
+      border-radius: 22px;
+      border: 1px solid var(--paper-border);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .font-opendyslexic {
+      font-family: 'OpenDyslexic', 'Lexend', sans-serif !important;
+    }
+
+    /* Adaptive Reading Typography */
+    #adaptive-content {
+      font-family: var(--reading-font);
+      font-size: var(--reading-size);
+      line-height: var(--reading-line-height);
+      letter-spacing: var(--reading-letter-spacing);
+      word-spacing: var(--reading-word-spacing);
+      max-width: 64ch;
+      color: var(--ink-primary);
+      position: relative;
+      z-index: 15;
+      transition: font-size 0.15s ease, line-height 0.15s ease, letter-spacing 0.15s ease;
+    }
+
+    /* Cramped Standard Book/PDF Comparison Style */
+    .cramped-doc-style {
+      font-family: 'Times New Roman', Times, serif !important;
+      font-size: 13.5px !important;
+      line-height: 1.18 !important;
+      letter-spacing: -0.015em !important;
+      word-spacing: -0.02em !important;
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+      text-align: justify !important;
+    }
+
+    /* Bionic Reading Styling */
+    .bionic-b {
+      font-weight: 700;
+    }
+    .bionic-s {
+      font-weight: 400;
+      opacity: 0.78;
+    }
+
+    /* Mirror Confuser Letters (b/d & p/q) */
+    .confuser-b {
+      color: #1D4ED8;
+      font-weight: 700;
+      background-color: rgba(29, 116, 245, 0.10);
+      border-bottom: 2.5px solid #1D74F5;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .confuser-d {
+      color: #0369A1;
+      font-weight: 700;
+      background-color: rgba(14, 165, 233, 0.10);
+      border-bottom: 2.5px dashed #0284C7;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .confuser-p {
+      color: #7E22CE;
+      font-weight: 700;
+      background-color: rgba(147, 51, 234, 0.09);
+      border-top: 2.5px solid #9333EA;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .confuser-q {
+      color: #C2410C;
+      font-weight: 700;
+      background-color: rgba(234, 88, 12, 0.09);
+      border-top: 2.5px dashed #EA580C;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    /* Word Token & TTS Highlight */
+    .word-token {
+      display: inline;
+      border-radius: 6px;
+      padding: 1px 2px;
+      margin: 0 -1px;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .word-token:hover {
+      background-color: rgba(29, 116, 245, 0.15);
+    }
+    .word-token.active-tts-word {
+      background-color: #FDE047 !important;
+      color: #14171A !important;
+      font-weight: 700 !important;
+      outline: 2px solid #1D74F5;
+      box-shadow: 0 3px 10px rgba(29, 116, 245, 0.25);
+    }
+
+    /* PRECISION LINE-SNAPPING READING RULER & FOCUS CURTAIN */
+    #canvas-reading-ruler {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      border-radius: 12px;
+      background-color: rgba(29, 116, 245, 0.12);
+      border-top: 2px solid #1D74F5;
+      border-bottom: 2px solid #1D74F5;
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+      transition: top 0.16s cubic-bezier(0.22, 1, 0.36, 1), height 0.16s ease;
+    }
+
+    #canvas-curtain-top,
+    #canvas-curtain-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      background-color: rgba(20, 23, 26, 0.48);
+      backdrop-filter: blur(1.2px);
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+      transition: top 0.16s cubic-bezier(0.22, 1, 0.36, 1), height 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #canvas-curtain-top {
+      top: 0;
+      border-bottom: 2px solid #1D74F5;
+    }
+    #canvas-curtain-bottom {
+      bottom: 0;
+      border-top: 2px solid #1D74F5;
+    }
+
+    /* Laser Scan Animation for OCR Modal */
+    @keyframes laserSweep {
+      0% { top: 8%; opacity: 0.85; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.85; }
+    }
+    .ocr-laser-line {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #1D74F5, #60A5FA, #1D74F5, transparent);
+      box-shadow: 0 0 14px 3px rgba(29, 116, 245, 0.75);
+      animation: laserSweep 2.4s ease-in-out infinite;
+    }
+
+    /* Entrance Animation */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1D74F5;
+      cursor: pointer;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .view-hidden { display: none !important; }
+  </style>
+</head>
+<body class="flex flex-col selection:bg-blue-200 selection:text-slate-900">
+
+  <!-- SYLLABLE POPOVER (CLICK ANY WORD IN READING CANVAS) -->
+  <div id="word-popover" class="fixed z-50 hidden bionik-card p-4 border border-blue-100 shadow-2xl transition-all duration-150" style="min-width: 245px;">
+    <div class="flex items-center justify-between gap-3 mb-1">
+      <span class="text-[10px] font-mono uppercase tracking-wider font-bold text-slate-400">Pemenggal Suku Kata</span>
+      <button id="close-popover-btn" class="text-xs text-slate-400 hover:text-slate-800 px-1.5 py-0.5 rounded-full">✕</button>
+    </div>
+    <div id="popover-syllables" class="text-lg font-bold tracking-wide mb-3 text-[#1D74F5]" style="font-family: 'Lexend', sans-serif;">
+      fo • to • sin • te • sis
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="popover-speak-word" class="flex-1 text-xs font-bold py-2 px-3 rounded-full bg-[#14171A] text-white flex items-center justify-center gap-1.5 transition hover:opacity-90 active:scale-95">
+        🔊 Eja Kata
+      </button>
+      <button id="popover-speak-from-here" class="flex-1 text-xs font-bold py-2 px-3 rounded-full bg-[#1D74F5] text-white flex items-center justify-center gap-1 transition hover:bg-[#1565D8] active:scale-95">
+        ▶ Baca Sini
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for PDF & Image Upload -->
+  <input type="file" id="file-upload-input" accept=".pdf,image/png,image/jpeg,image/webp" class="hidden" />
+
+  <!-- =====================================================================
+       TOP GLASS NAVIGATION BAR (FULL-SCREEN WEB APP, NO PHONE MOCKUP)
+  ====================================================================== -->
+  <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/60 border-b border-white/50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <button id="nav-logo-home" class="flex items-center gap-3 text-left group">
+        <div class="w-10 h-10 rounded-full bg-[#14171A] text-white flex items-center justify-center shadow-sm transition-transform duration-200 group-hover:scale-105">
+          <svg class="w-5 h-5 text-[#7CB9FA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg sm:text-xl tracking-tight text-[#14171A] block leading-none">Bionik.id</span>
+          <span class="text-[11px] font-medium text-slate-700/90 block mt-0.5">Asisten Baca Adaptif untuk Disleksia</span>
+        </div>
+      </button>
+
+      <!-- Homepage Anchor Links -->
+      <nav id="homepage-top-links" class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-800">
+        <a href="#sec-hero" class="hover:text-[#1D74F5] transition">Beranda</a>
+        <a href="#sec-perbandingan" class="hover:text-[#1D74F5] transition">Perbandingan</a>
+        <a href="#sec-alur-kerja" class="hover:text-[#1D74F5] transition">Cara Kerja</a>
+        <a href="#sec-fitur" class="hover:text-[#1D74F5] transition">Fitur</a>
+      </nav>
+
+      <!-- Right Action Button -->
+      <div class="flex items-center gap-2.5">
+        <button id="btn-back-to-home" class="hidden px-4 py-2 rounded-full bg-white text-[#14171A] text-xs sm:text-sm font-bold shadow-sm border border-slate-200/80 hover:bg-blue-50 transition items-center gap-1.5">
+          <span>← Kembali ke Beranda</span>
+        </button>
+
+        <button id="btn-top-enter-workspace" class="bg-[#1D74F5] hover:bg-[#1565D8] text-white rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold shadow-md transition active:scale-95 flex items-center gap-1.5">
+          <span>Buka Ruang Baca</span>
+          <span>↗</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       PART A: HOMEPAGE (DEFAULT INITIAL VIEW — 5 STRUCTURED SECTIONS)
+  ====================================================================== -->
+  <main id="homepage-view" class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-12 flex flex-col gap-12 flex-1">
+
+    <!-- -------------------------------------------------------------------
+         BAGIAN 1: WELCOMING MESSAGE (HERO SECTION + STACKED BLUE CARD)
+    -------------------------------------------------------------------- -->
+    <section id="sec-hero" class="flex flex-col gap-5 animate-fade-up scroll-mt-20">
+      <div class="relative pt-4">
+        <!-- Layered Translucent Blue Tabs -->
+        <div class="mx-8 sm:mx-16 h-5 rounded-t-[22px] bg-[#7CB9FA]/50"></div>
+        <div class="mx-4 sm:mx-8 -mt-2.5 h-5 rounded-t-[22px] bg-[#4A9BF8]/70"></div>
+
+        <!-- Primary Vibrant Royal Blue Hero Card (#1D74F5) -->
+        <div class="-mt-2.5 bg-gradient-to-br from-[#1D74F5] to-[#0B63E6] rounded-[22px] p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div class="max-w-2xl">
+              <!-- Translucent Badge -->
+              <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white rounded-full px-4 py-1.5 text-xs font-semibold mb-4">
+                <span class="w-2 h-2 rounded-full bg-white"></span>
+                <span>100% Fokus Ramah Disleksia • Gratis &amp; Langsung Pakai</span>
+              </div>
+
+              <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Selamat Datang di Bionik.id — Membaca Lebih Tenang, Fokus Tanpa Lelah
+              </h1>
+
+              <p class="text-sm sm:text-base text-blue-100/95 mt-3.5 leading-relaxed">
+                Kami memahami bahwa baris teks yang terlalu rapat dan latar layar yang menyilaukan dapat membuat huruf terasa berdesakan atau melompat. Bionik.id membantu menata ulang dokumen PDF dan halaman buku cetakmu agar nyaman dibaca baris demi baris.
+              </p>
+
+              <!-- Translucent Feature Badges -->
+              <div class="flex flex-wrap items-center gap-2 mt-5">
+                <span class="bg-white/20 backdrop-blur-sm text-white rounded-full px-3.5 py-1 text-xs font-medium">Bionic Reading</span>
+                <span class="bg-white/20 backdrop-blur-sm text-white rounded-full px-3.5 py-1 text-xs font-medium">Penggaris &amp; Tirai Presisi Baris</span>
+                <span class="bg-white/20 backdrop-blur-sm text-white rounded-full px-3.5 py-1 text-xs font-medium">Pembeda b/d &amp; p/q</span>
+                <span class="bg-white/20 backdrop-blur-sm text-white rounded-full px-3.5 py-1 text-xs font-medium">Pemenggal Suku Kata</span>
+                <span class="bg-white/20 backdrop-blur-sm text-white rounded-full px-3.5 py-1 text-xs font-medium">Audio Kata per Kata</span>
+              </div>
+            </div>
+
+            <!-- Right Emblem Visual -->
+            <div class="hidden lg:flex flex-col items-center justify-center bg-white/10 backdrop-blur-sm border border-white/20 rounded-[22px] p-6 shrink-0 w-64 text-center">
+              <div class="w-16 h-16 rounded-full bg-[#14171A] text-[#7CB9FA] flex items-center justify-center shadow-md mb-3">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+              </div>
+              <div class="text-sm font-extrabold">Mesin Audio Multi-Layer</div>
+              <p class="text-xs text-blue-100 mt-1">Dilengkapi Text-to-Speech Bahasa Indonesia dengan sorotan kata demi kata yang sinkron otomatis.</p>
+            </div>
+          </div>
+
+          <!-- Hero Action Buttons Row -->
+          <div class="mt-7 pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="hero-btn-start-now" class="bg-white text-[#14171A] rounded-full px-6 py-3 text-sm font-bold shadow-md hover:scale-[1.02] active:scale-95 transition flex items-center gap-2">
+                <span>Mulai Baca Sekarang</span>
+                <span class="text-base leading-none">↗</span>
+              </button>
+
+              <a href="#sec-perbandingan" class="bg-white/20 hover:bg-white/30 text-white rounded-full px-5 py-3 text-sm font-semibold transition flex items-center gap-1.5">
+                <span>Lihat Perbandingan Teks</span>
+                <span>↓</span>
+              </a>
+            </div>
+
+            <span class="text-xs text-blue-100 font-medium">Mendukung PDF, Kamera Buku Cetak &amp; Sampel Pelajaran Sekolah</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         BAGIAN 2: MENGAPA TEKS BUKU & PDF BIASA MELELAHKAN MATA DISLEKSIA?
+    -------------------------------------------------------------------- -->
+    <section id="sec-perbandingan" class="flex flex-col gap-6 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#1D74F5]">Memahami Tantangan Disleksia</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-[#14171A] mt-1">
+            Mengapa Teks Buku &amp; PDF Biasa Melelahkan Mata Disleksia?
+          </h2>
+        </div>
+        <span class="text-xs font-medium text-slate-500">4 kendala visual utama &amp; solusi Bionik.id</span>
+      </div>
+
+      <!-- 4 Key Dyslexia Challenges Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bionik-card p-5 flex flex-col gap-2">
+          <span class="w-9 h-9 rounded-full bg-blue-50 text-[#1D74F5] font-extrabold text-sm flex items-center justify-center">01</span>
+          <h3 class="font-bold text-sm text-[#14171A]">Visual Crowding (Kesesakan Huruf)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Spasi huruf dan jarak antarbaris yang terlalu rapat membuat bentuk kata menyatu sehingga mata harus bekerja ekstra keras untuk memisahkannya.
+          </p>
+        </div>
+
+        <div class="bionik-card p-5 flex flex-col gap-2">
+          <span class="w-9 h-9 rounded-full bg-blue-50 text-[#1D74F5] font-extrabold text-sm flex items-center justify-center">02</span>
+          <h3 class="font-bold text-sm text-[#14171A]">Line Jumping (Baris Melompat)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Saat mata berpindah dari ujung kanan baris ke awal baris berikutnya, pembaca disleksia sering kehilangan jejak dan mengulang atau melewati baris.
+          </p>
+        </div>
+
+        <div class="bionik-card p-5 flex flex-col gap-2">
+          <span class="w-9 h-9 rounded-full bg-blue-50 text-[#1D74F5] font-extrabold text-sm flex items-center justify-center">03</span>
+          <h3 class="font-bold text-sm text-[#14171A]">Letter Mirroring (Huruf Kembar b-d &amp; p-q)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Huruf bersimetri cermin seperti <strong>b &amp; d</strong> atau <strong>p &amp; q</strong> tampak serupa apabila dicetak dengan jenis huruf standar berjarak sempit.
+          </p>
+        </div>
+
+        <div class="bionik-card p-5 flex flex-col gap-2">
+          <span class="w-9 h-9 rounded-full bg-blue-50 text-[#1D74F5] font-extrabold text-sm flex items-center justify-center">04</span>
+          <h3 class="font-bold text-sm text-[#14171A]">Kontras Silau Kertas Putih (#FFFFFF)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Tinta hitam pekat di atas latar putih terang murni menimbulkan efek pendar cahaya (*visual stress*) yang memicu kelelahan mata dengan cepat.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Side-by-Side Comparison Card -->
+      <div class="bionik-card p-6 sm:p-8 flex flex-col gap-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#14171A]">Perbandingan Visual Interaktif: Teks Biasa vs Bionik.id</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Uji tombol di kanan untuk melihat bagaimana Bionik.id menenangkan tampilan bacaan</p>
+          </div>
+
+          <!-- Interactive Home Preview Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="home-sim-bionic" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#14171A] text-white transition">Bionic Reading</button>
+            <button id="home-sim-confuser" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#14171A] text-white transition">Huruf b/d &amp; p/q</button>
+            <button id="home-sim-ruler" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#14171A] text-white transition">Pratinjau Penggaris</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Left: Cramped Standard Book/PDF -->
+          <div class="rounded-2xl p-5 bg-[#F6F8FC] border border-slate-200 flex flex-col justify-between gap-3">
+            <div>
+              <span class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700 mb-3">
+                ✕ Teks Buku / PDF Biasa (Rapat &amp; Menyilaukan)
+              </span>
+              <div class="p-4 rounded-xl bg-white border border-slate-200 cramped-doc-style">
+                Perbedaan bentuk huruf b dan d serta p dan q pada dokumen buku cetak berjarak rapat sering memicu efek cermin sehingga pelajar disleksia harus mengeja ulang berkali-kali. Selain itu latar putih menyilaukan membuat baris kalimat mudah terlewat saat berpindah baris dari kanan ke kiri.
+              </div>
+            </div>
+            <p class="text-xs text-slate-500">
+              Baris berhimpitan, tanpa penanda fokus awal kata, dan silau putih tajam.
+            </p>
+          </div>
+
+          <!-- Right: Adaptive Bionik.id View -->
+          <div class="rounded-2xl p-5 border-2 border-[#1D74F5]/30 flex flex-col justify-between gap-3" style="background-color: #FDF8EE;">
+            <div>
+              <span class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-[#1D74F5] text-white mb-3">
+                ✓ Tampilan Adaptif Bionik.id (Lega &amp; Terpandu)
+              </span>
+              <div class="p-4 rounded-xl bg-white/85 border border-amber-200/70 relative overflow-hidden">
+                <!-- Simulated Line-Snapped Ruler Highlight -->
+                <div id="home-sim-ruler-bar" class="absolute left-2 right-2 h-8 rounded-lg pointer-events-none transition-opacity duration-200" style="top: 38%; background-color: rgba(29, 116, 245, 0.13); border-top: 2px solid #1D74F5; border-bottom: 2px solid #1D74F5;"></div>
+                <p id="home-sim-text" class="text-[16px] leading-[1.95] tracking-[0.05em] text-[#14171A] relative z-10" style="font-family: 'Lexend', sans-serif;"></p>
+              </div>
+            </div>
+            <p class="text-xs text-slate-700 font-medium">
+              Fiksasi awal kata mengunci fokus mata, huruf kembar dibedakan halus, dan penggaris menempel presisi pada baris.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         BAGIAN 3: ALUR KERJA PRAKTIS BIONIK.ID (4 LANGKAH TERSTRUKTUR)
+    -------------------------------------------------------------------- -->
+    <section id="sec-alur-kerja" class="flex flex-col gap-6 scroll-mt-20">
+      <div class="px-1">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#1D74F5]">Cara Kerja Praktis</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#14171A] mt-1">
+          Alur Kerja Praktis Bionik.id dalam 4 Langkah
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Step 1 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-[#14171A] text-white text-xs font-bold">Langkah 1</span>
+              <span class="text-xl">📄</span>
+            </div>
+            <h3 class="font-extrabold text-base text-[#14171A]">Unggah PDF, Foto Buku, atau Pilih Materi</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Pilih file PDF pelajaran, potret halaman buku cetak memakai kamera, atau gunakan contoh materi sekolah yang sudah disiapkan.
+            </p>
+          </div>
+          <span class="text-[11px] font-bold text-[#1D74F5]">Mendukung PDF &amp; Foto Kamera</span>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-[#14171A] text-white text-xs font-bold">Langkah 2</span>
+              <span class="text-xl">⚙️</span>
+            </div>
+            <h3 class="font-extrabold text-base text-[#14171A]">Ekstraksi Teks Otomatis dengan PDF.js &amp; OCR Tesseract.js</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Sistem mengekstrak teks PDF multi-halaman atau memindai huruf dari foto buku memakai mesin OCR Tesseract.js secara otomatis.
+            </p>
+          </div>
+          <span class="text-[11px] font-bold text-[#1D74F5]">Otomatis Merapikan Paragraf</span>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-[#14171A] text-white text-xs font-bold">Langkah 3</span>
+              <span class="text-xl">🎛️</span>
+            </div>
+            <h3 class="font-extrabold text-base text-[#14171A]">Sesuaikan Bionic Reading, Penggaris Baca &amp; Spasi</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Nyalakan Bionic Reading, Penggaris Baca presisi baris, Tirai Fokus, Pembeda huruf b/d &amp; p/q, serta latar kertas pastel ramah mata.
+            </p>
+          </div>
+          <span class="text-[11px] font-bold text-[#1D74F5]">Kontrol Pill Satu Sentuhan</span>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-[#14171A] text-white text-xs font-bold">Langkah 4</span>
+              <span class="text-xl">🔊</span>
+            </div>
+            <h3 class="font-extrabold text-base text-[#14171A]">Dengarkan Text-to-Speech dengan Sorotan Kata per Kata</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Putar audio Text-to-Speech Bahasa Indonesia yang menyorot kata per kata secara sinkron dan menggeser penggaris baris otomatis.
+            </p>
+          </div>
+          <span class="text-[11px] font-bold text-[#1D74F5]">Sinkronisasi Audio &amp; Baris</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         BAGIAN 4: FITUR UTAMA BIONIK.ID (KARTU FITUR DENGAN PILL HITAM)
+    -------------------------------------------------------------------- -->
+    <section id="sec-fitur" class="flex flex-col gap-6 scroll-mt-20">
+      <div class="px-1">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#1D74F5]">Perangkat Bantu Lengkap</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#14171A] mt-1">
+          Fitur Utama Bionik.id
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Feature 1 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-3.5 py-1.5 rounded-full bg-[#14171A] text-white text-xs font-bold mb-3">
+              Bionic Reading
+            </span>
+            <h3 class="font-extrabold text-base text-[#14171A]">Jangkar Fiksasi Awal Kata</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Menebalkan huruf awal setiap kata dengan 3 tingkat kekuatan (Ringan, Sedang, Kuat) agar mata langsung mengunci kata tanpa mundur mengulang bacaan.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-3.5 py-1.5 rounded-full bg-[#14171A] text-white text-xs font-bold mb-3">
+              Penggaris Baca &amp; Tirai Fokus Presisi
+            </span>
+            <h3 class="font-extrabold text-base text-[#14171A]">Menempel Presisi pada Baris Teks</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Menggunakan deteksi geometri baris aktual sehingga penggaris dan tirai fokus menempel pas di satu baris utuh, bisa dikunci (pin), dan digeser per baris.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-3.5 py-1.5 rounded-full bg-[#14171A] text-white text-xs font-bold mb-3">
+              Pembeda Huruf Kembar (b/d &amp; p/q)
+            </span>
+            <h3 class="font-extrabold text-base text-[#14171A]">Penanda Visual Anti-Tertukar</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Memberi garis bawah dan aksen warna lembut berbeda pada pasangan huruf cermin <strong>b/d</strong> dan <strong>p/q</strong> untuk mencegah tertukarnya pelafalan kata.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-3.5 py-1.5 rounded-full bg-[#14171A] text-white text-xs font-bold mb-3">
+              Pemenggal Suku Kata Bahasa Indonesia
+            </span>
+            <h3 class="font-extrabold text-base text-[#14171A]">Bantuan Mengeja Kata Panjang</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Cukup klik kata mana saja di dalam kanvas baca untuk menampilkan pemenggalan suku kata Bahasa Indonesia (contoh: <em>fo • to • sin • te • sis</em>) beserta pelafalannya.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-3.5 py-1.5 rounded-full bg-[#14171A] text-white text-xs font-bold mb-3">
+              Kertas Pastel Anti-Silau
+            </span>
+            <h3 class="font-extrabold text-base text-[#14171A]">5 Warna Latar Ramah Mata</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Dilengkapi pilihan kertas Krem Hangat, Kuning Pastel, Hijau Mint, Biru Lembut, dan Putih Bersih untuk meredam silau layar saat belajar lama.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="bionik-card p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="inline-block px-3.5 py-1.5 rounded-full bg-[#14171A] text-white text-xs font-bold mb-3">
+              Text-to-Speech Bahasa Indonesia
+            </span>
+            <h3 class="font-extrabold text-base text-[#14171A]">Audio Multi-Layer &amp; Sorot Per Kata</h3>
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              Membacakan teks Bahasa Indonesia dengan kecepatan 0.75x–1.25x sambil menyorot setiap kata dan menggeser penggaris baris secara otomatis.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------------
+         BAGIAN 5: CTA AKHIR (STACKED BLUE CARD WITH 3 QUICK LAUNCHERS)
+    -------------------------------------------------------------------- -->
+    <section class="flex flex-col gap-4">
+      <div class="relative pt-4">
+        <div class="mx-8 sm:mx-16 h-5 rounded-t-[22px] bg-[#7CB9FA]/50"></div>
+        <div class="mx-4 sm:mx-8 -mt-2.5 h-5 rounded-t-[22px] bg-[#4A9BF8]/70"></div>
+
+        <div class="-mt-2.5 bg-gradient-to-br from-[#1D74F5] to-[#0B63E6] rounded-[22px] p-6 sm:p-10 text-white shadow-xl">
+          <div class="max-w-2xl">
+            <span class="inline-block bg-white/20 backdrop-blur-sm text-white rounded-full px-3.5 py-1 text-xs font-semibold mb-3">
+              Siap Mencoba Langsung?
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+              Ubah Teks Pelajaranmu Menjadi Lembar Baca Ramah Disleksia Sekarang
+            </h2>
+            <p class="text-xs sm:text-sm text-blue-100 mt-2 leading-relaxed">
+              Pilih salah satu cara di bawah untuk langsung masuk ke Ruang Baca Adaptif Bionik.id:
+            </p>
+          </div>
+
+          <div class="mt-6 pt-6 border-t border-white/15 flex flex-wrap items-center gap-3">
+            <button id="cta-final-sample" class="bg-white text-[#14171A] rounded-full px-6 py-3 text-xs sm:text-sm font-bold shadow-md hover:scale-[1.02] active:scale-95 transition flex items-center gap-2">
+              <span>Coba Contoh Materi Sekolah</span>
+              <span>↗</span>
+            </button>
+
+            <button id="cta-final-pdf" class="bg-white/20 hover:bg-white/30 text-white rounded-full px-5 py-3 text-xs sm:text-sm font-bold backdrop-blur-sm transition active:scale-95 flex items-center gap-2">
+              <span>📄 Unggah File PDF</span>
+            </button>
+
+            <button id="cta-final-ocr" class="bg-white/20 hover:bg-white/30 text-white rounded-full px-5 py-3 text-xs sm:text-sm font-bold backdrop-blur-sm transition active:scale-95 flex items-center gap-2">
+              <span>📷 Pindai Foto Buku (OCR)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       PART B: ADAPTIVE READER WORKSPACE ("Ruang Baca Adaptif")
+  ====================================================================== -->
+  <section id="workspace-view" class="view-hidden max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 pb-12 flex flex-col gap-5 animate-fade-up flex-1">
+
+    <!-- 1. SOURCE SELECTOR PILLS (3 School Samples + PDF Upload + Camera OCR + Custom Text) -->
+    <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar py-1">
+      <div class="flex items-center gap-2">
+        <button data-sample="biologi" class="sample-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-[#1D74F5] text-white shadow-sm transition">
+          Biologi: Fotosintesis
+        </button>
+        <button data-sample="sejarah" class="sample-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 hover:bg-blue-50 shadow-sm transition">
+          Sejarah: Sumpah Pemuda
+        </button>
+        <button data-sample="fisika" class="sample-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 hover:bg-blue-50 shadow-sm transition">
+          Fisika: Tata Surya
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="ws-btn-upload-pdf" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-[#14171A] hover:bg-blue-50 shadow-sm transition flex items-center gap-1.5">
+          <span>📄 Unggah PDF</span>
+        </button>
+        <button id="ws-btn-camera-ocr" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-[#14171A] hover:bg-blue-50 shadow-sm transition flex items-center gap-1.5">
+          <span>📷 Pindai Buku (OCR)</span>
+        </button>
+        <button id="ws-btn-paste-text" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-[#14171A] hover:bg-blue-50 shadow-sm transition flex items-center gap-1.5">
+          <span>✍️ Teks Kustom / Tempel Teks</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- LIVE OCR / PDF EXTRACTION PROGRESS BANNER -->
+    <div id="ocr-progress-banner" class="hidden bionik-card p-4 border-l-4 border-[#1D74F5]">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-5 h-5 border-2 border-[#1D74F5] border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <div>
+            <div id="ocr-status-title" class="text-sm font-bold text-[#14171A]">Memproses Dokumen...</div>
+            <div id="ocr-status-detail" class="text-xs text-slate-500 font-mono">Menyiapkan teks adaptif</div>
+          </div>
+        </div>
+        <div class="w-full sm:w-64">
+          <div class="flex justify-between text-xs font-mono mb-1 text-slate-600">
+            <span id="ocr-stage-label">Memproses</span>
+            <span id="ocr-percent-label" class="font-bold text-[#1D74F5]">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden bg-slate-100">
+            <div id="ocr-progress-bar" class="h-full transition-all duration-200 bg-[#1D74F5]" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. STACKED BLUE DOCUMENT HEADER CARD (#1D74F5) -->
+    <div class="relative pt-3">
+      <div class="mx-8 sm:mx-14 h-4 rounded-t-[22px] bg-[#7CB9FA]/50"></div>
+      <div class="mx-4 sm:mx-7 -mt-2 h-4 rounded-t-[22px] bg-[#4A9BF8]/70"></div>
+
+      <div class="-mt-2 bg-gradient-to-br from-[#1D74F5] to-[#0B63E6] rounded-[22px] p-5 sm:p-7 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="doc-source-badge" class="bg-white/20 backdrop-blur-sm text-white rounded-full px-3 py-0.5 text-[11px] font-semibold">
+              Sampel • Biologi SMA
+            </span>
+            <span id="doc-stats-badge" class="text-xs text-blue-100 font-mono">
+              0 kata
+            </span>
+          </div>
+          <h1 id="doc-title" class="text-lg sm:text-2xl font-extrabold mt-1.5 leading-snug">
+            Proses Fotosintesis dan Pembentukan Karbohidrat pada Tumbuhan
+          </h1>
+        </div>
+
+        <button id="ws-hero-quick-ocr" class="bg-white text-[#14171A] rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold shadow-md hover:scale-[1.02] active:scale-95 transition flex items-center gap-1.5 self-start md:self-center shrink-0">
+          <span>Pindai Halaman Baru</span>
+          <span>↗</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. JET-BLACK PILL CONTROL CARD (#14171A) -->
+    <div class="bionik-card p-5 sm:p-6 flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Kontrol Fitur Adaptif Disleksia</span>
+        <button id="btn-reset-settings" class="text-xs font-bold text-[#1D74F5] hover:underline">
+          Reset Setelan
+        </button>
+      </div>
+
+      <!-- Main Row of Jet-Black Pill Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="pill-bionic" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#14171A] text-white transition active:scale-95">
+          Bionic Reading
+        </button>
+
+        <button id="pill-ruler" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200 transition active:scale-95">
+          Penggaris Baca
+        </button>
+
+        <button id="pill-curtain" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200 transition active:scale-95">
+          Tirai Fokus
+        </button>
+
+        <button id="pill-confusers" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#14171A] text-white transition active:scale-95">
+          Huruf Kembar b/d &amp; p/q
+        </button>
+
+        <button id="pill-typography-drawer" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200 transition active:scale-95">
+          Spasi Huruf &amp; Latar Kertas
+        </button>
+
+        <button id="pill-compare" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200 transition active:scale-95">
+          Bandingkan Teks Asli
+        </button>
+      </div>
+
+      <!-- Sub-Row: Bionic Strength Selector (Off / Ringan / Sedang / Kuat) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-bold text-slate-500 mr-1">Kekuatan Bionic:</span>
+          <button data-bionic-level="0" class="bionic-level-btn px-3 py-1 rounded-full font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200">Off</button>
+          <button data-bionic-level="0.35" class="bionic-level-btn px-3 py-1 rounded-full font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200">Ringan</button>
+          <button data-bionic-level="0.45" class="bionic-level-btn px-3 py-1 rounded-full font-bold bg-[#14171A] text-white">Sedang</button>
+          <button data-bionic-level="0.60" class="bionic-level-btn px-3 py-1 rounded-full font-bold bg-[#F6F8FC] text-slate-700 border border-slate-200">Kuat</button>
+        </div>
+
+        <div class="text-slate-500">
+          💡 Klik kata mana saja pada kanvas baca untuk pemenggalan suku kata &amp; pengejaan
+        </div>
+      </div>
+
+      <!-- Collapsible Drawer: Typography & Anti-Glare Paper Colors -->
+      <div id="drawer-typography" class="hidden pt-4 border-t border-slate-100 flex flex-col gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Font Selector -->
+          <div class="md:col-span-5 flex flex-col gap-2">
+            <span class="text-xs font-bold text-slate-500">Pilihan Font Ramah Disleksia</span>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button data-font="lexend" class="font-btn py-2.5 px-3 rounded-2xl border text-left font-bold bg-[#14171A] text-white" style="font-family: 'Lexend', sans-serif;">
+                Lexend (Default)
+              </button>
+              <button data-font="opendyslexic" class="font-btn py-2.5 px-3 rounded-2xl border border-slate-200 bg-[#F6F8FC] text-slate-700 text-left font-bold font-opendyslexic">
+                OpenDyslexic
+              </button>
+              <button data-font="atkinson" class="font-btn py-2.5 px-3 rounded-2xl border border-slate-200 bg-[#F6F8FC] text-slate-700 text-left font-bold" style="font-family: 'Atkinson Hyperlegible', sans-serif;">
+                Atkinson
+              </button>
+              <button data-font="jakarta" class="font-btn py-2.5 px-3 rounded-2xl border border-slate-200 bg-[#F6F8FC] text-slate-700 text-left font-bold" style="font-family: 'Plus Jakarta Sans', sans-serif;">
+                Plus Jakarta
+              </button>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold text-slate-600">Ukuran Teks</span>
+                <span id="val-font-size" class="font-mono font-bold text-[#1D74F5]">20px</span>
+              </div>
+              <input type="range" id="slider-font-size" min="16" max="28" step="1" value="20">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold text-slate-600">Spasi Huruf</span>
+                <span id="val-letter-spacing" class="font-mono font-bold text-[#1D74F5]">0.05em</span>
+              </div>
+              <input type="range" id="slider-letter-spacing" min="0.02" max="0.16" step="0.01" value="0.05">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold text-slate-600">Jarak Antarbaris</span>
+                <span id="val-line-height" class="font-mono font-bold text-[#1D74F5]">2.05x</span>
+              </div>
+              <input type="range" id="slider-line-height" min="1.65" max="2.5" step="0.05" value="2.05">
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Eye-Friendly Paper Colors -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-500 mr-1">Latar Kertas Ramah Mata:</span>
+          <button data-paper-set="warm-cream" class="paper-btn px-3.5 py-2 rounded-full text-xs font-bold border-2 border-[#14171A] flex items-center gap-1.5" style="background-color: #FDF8EE;">
+            <span class="w-3 h-3 rounded-full border border-amber-300" style="background-color: #FDF8EE;"></span>
+            Krem Hangat
+          </button>
+          <button data-paper-set="pastel-yellow" class="paper-btn px-3.5 py-2 rounded-full text-xs font-bold border border-slate-200 flex items-center gap-1.5" style="background-color: #FEFBE8;">
+            <span class="w-3 h-3 rounded-full border border-yellow-300" style="background-color: #FEFBE8;"></span>
+            Kuning Pastel
+          </button>
+          <button data-paper-set="soft-mint" class="paper-btn px-3.5 py-2 rounded-full text-xs font-bold border border-slate-200 flex items-center gap-1.5" style="background-color: #EEF7F2;">
+            <span class="w-3 h-3 rounded-full border border-emerald-300" style="background-color: #EEF7F2;"></span>
+            Hijau Mint
+          </button>
+          <button data-paper-set="calm-blue" class="paper-btn px-3.5 py-2 rounded-full text-xs font-bold border border-slate-200 flex items-center gap-1.5" style="background-color: #EDF4FC;">
+            <span class="w-3 h-3 rounded-full border border-blue-300" style="background-color: #EDF4FC;"></span>
+            Biru Lembut
+          </button>
+          <button data-paper-set="clean-white" class="paper-btn px-3.5 py-2 rounded-full text-xs font-bold border border-slate-200 flex items-center gap-1.5" style="background-color: #FFFFFF;">
+            <span class="w-3 h-3 rounded-full border border-slate-300" style="background-color: #FFFFFF;"></span>
+            Putih Bersih
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. READING CANVAS & LINE-SNAPPED RULER / CURTAIN -->
+    <div id="reading-viewport-grid" class="grid grid-cols-1 gap-5">
+
+      <!-- BEFORE VIEW: Cramped Original Text (Toggled via "Bandingkan Teks Asli") -->
+      <div id="cramped-before-container" class="hidden flex-col">
+        <div class="px-5 py-3 rounded-t-[22px] bg-rose-50 border border-b-0 border-rose-200 text-xs font-bold text-rose-800">
+          ✕ Teks Dokumen Asli (Rapat &amp; Silau — Sebelum Bionik.id)
+        </div>
+        <div id="cramped-original-text" class="cramped-doc-style p-6 rounded-b-[22px] border border-slate-200 shadow-sm"></div>
+      </div>
+
+      <!-- AFTER VIEW: Adaptive Reading Canvas Card -->
+      <div class="reading-sheet flex flex-col">
+        <div id="after-comparison-header" class="hidden items-center justify-between px-5 py-3 border-b border-blue-100 bg-blue-50/80 text-xs font-bold text-[#1D74F5] relative z-30">
+          <span>✓ Lembar Baca Adaptif Bionik.id</span>
+        </div>
+
+        <!-- FLOATING LINE-SNAPPING MINI CONTROLLER BAR (Shown when Ruler or Curtain is Active) -->
+        <div id="ruler-floating-controls" class="hidden relative z-30 px-4 sm:px-6 py-2.5 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span id="line-snap-status-badge" class="px-2.5 py-1 rounded-full bg-[#1D74F5] text-white font-bold">
+              Baris 1 / 1
+            </span>
+            <span id="line-lock-hint" class="text-slate-600 font-medium hidden sm:inline">
+              Arahkan ke baris atau klik baris untuk mengunci posisi
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btn-line-prev" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F6F8FC] hover:bg-blue-50 text-[#14171A] border border-slate-200 transition active:scale-95">
+              ▲ Baris Atas
+            </button>
+            <button id="btn-line-lock" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#14171A] text-white transition active:scale-95">
+              🔓 Kunci Baris
+            </button>
+            <button id="btn-line-next" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#F6F8FC] hover:bg-blue-50 text-[#14171A] border border-slate-200 transition active:scale-95">
+              ▼ Baris Bawah
+            </button>
+          </div>
+        </div>
+
+        <!-- CANVAS BODY WITH LINE-SNAPPED RULER & CURTAIN OVERLAYS -->
+        <div id="reading-canvas-body" class="relative p-6 sm:p-10 flex flex-col items-center">
+          <!-- Line-Snapped Focus Curtain Top -->
+          <div id="canvas-curtain-top"></div>
+
+          <!-- Line-Snapped Reading Ruler Strip -->
+          <div id="canvas-reading-ruler"></div>
+
+          <!-- Line-Snapped Focus Curtain Bottom -->
+          <div id="canvas-curtain-bottom"></div>
+
+          <!-- Confuser Legend Strip -->
+          <div id="confuser-legend-bar" class="w-full max-w-[64ch] mb-6 pb-3 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 relative z-15">
+            <span>Klik kata mana saja untuk melihat pemenggalan suku katanya.</span>
+            <span class="font-mono text-[11px] flex items-center gap-2">
+              <span>Huruf Kembar:</span>
+              <span class="confuser-b">b</span>
+              <span class="confuser-d">d</span>
+              <span class="confuser-p">p</span>
+              <span class="confuser-q">q</span>
+            </span>
+          </div>
+
+          <!-- Adaptive Text Article -->
+          <article id="adaptive-content" class="w-full select-text"></article>
+        </div>
+
+        <!-- 5. STICKY BOTTOM MULTI-LAYER TEXT-TO-SPEECH PLAYER BAR (#1D74F5) -->
+        <div class="sticky bottom-0 z-30 px-4 sm:px-7 py-4 bg-white/95 backdrop-blur-md border-t border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 shadow-sm">
+          <!-- Left: Live Word Status & Active Audio Engine Indicator -->
+          <div class="flex items-center gap-3 min-w-0">
+            <span id="tts-pulse-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+            <div class="min-w-0">
+              <div id="tts-live-word" class="text-xs sm:text-sm font-bold text-[#14171A] truncate">
+                Siap membacakan kata per kata (Bahasa Indonesia)
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-mono mt-0.5">
+                <span>Progres: <strong id="tts-progress-pct" class="text-[#1D74F5]">0%</strong></span>
+                <span>•</span>
+                <span id="tts-engine-badge" class="px-2 py-0.5 rounded-full bg-blue-50 text-[#1D74F5] font-semibold">
+                  Mesin Audio: Siap (Multi-Layer TTS)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Voice Dropdown + Test Sound + Speed + Stop + Vibrant Blue Play Pill -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Voice Selector -->
+            <select id="tts-voice-select" aria-label="Pilih Suara Pembaca" class="text-xs font-semibold px-3 py-2.5 rounded-full bg-[#F6F8FC] border border-slate-200 text-[#14171A] outline-none max-w-[165px] truncate">
+              <option value="auto">Suara: Otomatis (ID)</option>
+            </select>
+
+            <!-- Test Voice Button -->
+            <button id="btn-tts-test" title="Uji Suara Pembaca" class="px-3.5 py-2.5 rounded-full text-xs font-bold bg-[#F6F8FC] hover:bg-blue-50 border border-slate-200 text-[#14171A] transition active:scale-95 flex items-center gap-1">
+              <span>🔊 Tes Suara</span>
+            </button>
+
+            <!-- Rate Selector (0.75x, 1.0x, 1.25x) -->
+            <select id="tts-rate-select" aria-label="Kecepatan Baca" class="text-xs font-bold px-3 py-2.5 rounded-full bg-[#F6F8FC] border border-slate-200 text-[#14171A] outline-none">
+              <option value="0.75">0.75x</option>
+              <option value="1.0" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+            </select>
+
+            <!-- Stop Button -->
+            <button id="btn-tts-stop" title="Hentikan Suara" class="w-10 h-10 rounded-full bg-[#F6F8FC] border border-slate-200 text-[#14171A] hover:bg-slate-200 flex items-center justify-center transition active:scale-95">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1.5"/></svg>
+            </button>
+
+            <!-- Primary Vibrant Blue Pill Play/Pause Button (#1D74F5) -->
+            <button id="btn-tts-play" class="bg-[#1D74F5] hover:bg-[#1565D8] text-white rounded-full px-6 py-2.5 text-xs sm:text-sm font-bold shadow-md transition active:scale-95 flex items-center gap-2">
+              <svg id="icon-tts-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M4.5 3.5v13l11-6.5-11-6.5z"/></svg>
+              <svg id="icon-tts-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4h3v12H5V4zm7 0h3v12h-3V4z"/></svg>
+              <span id="label-tts-play">Bacakan Teks</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       DEVELOPER TEAM WATERMARK FOOTER (VISIBLE ON BOTH HOMEPAGE & WORKSPACE)
+  ====================================================================== -->
+  <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2">
+    <div class="bionik-card px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#1D74F5] shrink-0"></span>
+        <span class="text-xs font-extrabold text-[#14171A]">Bionik.id — Asisten Baca Adaptif untuk Disleksia</span>
+      </div>
+      <p class="text-xs font-bold text-slate-700">
+        Developed by <span class="text-[#1D74F5]">Tim Modal Nekat</span> (Andhika - Talitha - Khansa) From <span class="text-[#14171A]">SMAN 3 KOTA JAMBI</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL 1: CAMERA OCR SCANNER & PRINTED TEXTBOOK SIMULATOR
+  ====================================================================== -->
+  <div id="camera-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bionik-card max-w-2xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-base sm:text-lg text-[#14171A]">
+            📷 Pemindai Halaman Buku Cetak (OCR Tesseract.js)
+          </h3>
+          <p class="text-xs text-slate-500">
+            Potret halaman buku dengan kamera atau uji langsung dengan simulasi halaman buku cetak
+          </p>
+        </div>
+        <button id="btn-close-camera" class="px-3.5 py-1.5 rounded-full bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">✕ Tutup</button>
+      </div>
+
+      <div class="relative w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-200">
+        <video id="camera-video" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+        <canvas id="camera-canvas" class="w-full h-full object-contain hidden"></canvas>
+        <div class="ocr-laser-line pointer-events-none"></div>
+
+        <div class="absolute inset-5 border-2 border-dashed border-[#7CB9FA] rounded-xl pointer-events-none flex flex-col justify-between p-2.5">
+          <span class="text-[10px] font-mono bg-[#14171A]/80 text-[#7CB9FA] px-2.5 py-0.5 rounded-full self-start">
+            BINGKAI DETEKSI TEKS BUKU
+          </span>
+        </div>
+
+        <div id="camera-placeholder" class="text-center p-6 text-slate-200 max-w-md z-10">
+          <p class="text-sm font-bold mb-1.5">Kamera Siap atau Gunakan Simulasi Foto Buku</p>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Klik tombol <strong>"Uji Simulasi Foto Buku Cetak (Real OCR)"</strong> di bawah untuk merender halaman buku ke HTML5 Canvas dan memindainya dengan mesin OCR Tesseract.js nyata.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <button id="btn-simulate-book-ocr" class="w-full sm:flex-1 py-3 px-5 rounded-full font-bold text-xs sm:text-sm bg-[#14171A] text-white flex items-center justify-center gap-2 shadow-sm transition hover:opacity-90 active:scale-95">
+          ✨ Uji Simulasi Foto Buku Cetak (Real OCR)
+        </button>
+
+        <button id="btn-capture-photo" class="w-full sm:flex-1 py-3 px-5 rounded-full font-bold text-xs sm:text-sm bg-[#1D74F5] hover:bg-[#1565D8] text-white flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+          📸 Ambil Foto Kamera &amp; Pindai
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: PASTE CUSTOM TEXT
+  ====================================================================== -->
+  <div id="custom-text-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bionik-card max-w-xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-base text-[#14171A]">✍️ Teks Kustom / Tempel Teks Bacaan</h3>
+        <button id="btn-close-custom-text" class="px-3.5 py-1.5 rounded-full bg-slate-100 text-xs font-bold text-slate-700">✕ Tutup</button>
+      </div>
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-bold text-slate-600">Judul Bacaan:</label>
+        <input type="text" id="input-custom-title" placeholder="Contoh: Rangkuman Materi Pelajaran" class="px-4 py-2.5 rounded-2xl bg-[#F6F8FC] border border-slate-200 text-sm outline-none focus:border-[#1D74F5]" />
+        <label class="text-xs font-bold text-slate-600 mt-2">Isi Paragraf Bacaan:</label>
+        <textarea id="input-custom-body" rows="6" placeholder="Tempelkan teks bacaan dari artikel, soal ujian, atau catatan sekolah di sini..." class="p-4 rounded-2xl bg-[#F6F8FC] border border-slate-200 text-sm outline-none focus:border-[#1D74F5]"></textarea>
+      </div>
+      <div class="flex justify-end">
+        <button id="btn-apply-custom-text" class="px-6 py-2.5 rounded-full font-bold text-sm bg-[#1D74F5] hover:bg-[#1565D8] text-white shadow-sm transition">
+          Buka di Ruang Baca ↗
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT ENGINE: LINE-SNAPPING GEOMETRY, MULTI-LAYER TTS, OCR & PDF
+  ====================================================================== -->
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Keep global reference to prevent Chromium garbage-collection bug on SpeechSynthesisUtterance
+    window.__activeUtterance = null;
+    window.__activeCloudAudio = null;
+
+    /*************************************************************************
+     * 1. SCHOOL PRESET DOCUMENTS (BIOLOGI, SEJARAH, FISIKA)
+     *************************************************************************/
+    const SCHOOL_SAMPLES = {
+      biologi: {
+        badge: "Sampel • Biologi SMA",
+        title: "Proses Fotosintesis dan Pembentukan Karbohidrat pada Tumbuhan",
+        paragraphs: [
+          "Fotosintesis adalah proses biokimia pembentukan zat makanan karbohidrat yang dilakukan oleh tumbuhan hijau dengan bantuan energi cahaya matahari. Pigmen klorofil di dalam daun menyerap spektrum cahaya biru dan merah untuk mengubah air serta gas karbon dioksida menjadi energi kimia.",
+          "Tahap pertama disebut reaksi terang yang berlangsung di dalam membran tilakoid kloroplas. Pada tahap ini molekul air dipecah sehingga melepaskan gas oksigen murni ke udara bebas yang sangat dibutuhkan oleh makhluk hidup untuk bernapas setiap hari.",
+          "Selanjutnya tahap kedua adalah siklus Calvin yang terjadi pada bagian stroma tanpa memerlukan cahaya secara langsung. Enzim rubisko membantu mengikat karbon dioksida menjadi molekul glukosa padat yang diedarkan ke seluruh bagian batang, buah, dan akar tumbuhan."
+        ]
+      },
+      sejarah: {
+        badge: "Sampel • Sejarah SMA",
+        title: "Peristiwa Sumpah Pemuda dan Persatuan Bahasa Kebangsaan",
+        paragraphs: [
+          "Kongres Pemuda Kedua yang diselenggarakan pada bulan Oktober tahun seribu sembilan ratus dua puluh delapan menjadi tonggak penting persatuan pelajar Nusantara. Para pemuda dari berbagai daerah seperti Jong Java, Jong Sumatranen Bond, dan Jong Celebes berkumpul di Batavia untuk merumuskan cita-cita kemerdekaan bersama.",
+          "Dalam rapat penutup yang dipimpin oleh Sugondo Djojopuspito, diperdengarkan pertama kali lagu kebangsaan Indonesia Raya ciptaan Wage Rudolf Supratman melalui gesekan biola yang penuh semangat.",
+          "Ikrar Sumpah Pemuda menegaskan bahwa seluruh putra dan putri Indonesia bertumpah darah satu, berbangsa satu, serta menjunjung tinggi bahasa persatuan yaitu bahasa Indonesia sebagai jembatan komunikasi antardaerah."
+        ]
+      },
+      fisika: {
+        badge: "Sampel • Fisika SMA",
+        title: "Sistem Tata Surya dan Hukum Gerak Planet Mengelilingi Matahari",
+        paragraphs: [
+          "Tata surya adalah kumpulan benda langit yang terdiri atas sebuah bintang pusat bernama Matahari dan seluruh objek yang terikat oleh gaya gravitasinya. Delapan planet utama beredar pada lintasan elips yang teratur sehingga tidak saling bertabrakan di ruang angkasa.",
+          "Empat planet bagian dalam yaitu Merkurius, Venus, Bumi, dan Mars tersusun atas batuan padat serta logam berat. Sementara itu empat planet luar seperti Jupiter dan Saturnus merupakan raksasa gas berukuran sangat besar yang dikelilingi oleh sistem cincin serta puluhan satelit alami.",
+          "Berdasarkan hukum Kepler, kecepatan revolusi planet meningkat ketika posisinya berada paling dekat dengan Matahari dan melambat saat mencapai titik terjauh pada orbitnya."
+        ]
+      }
+    };
+
+    /*************************************************************************
+     * 2. APPLICATION STATE
+     *************************************************************************/
+    const state = {
+      currentView: 'homepage', // 'homepage' | 'workspace'
+      activeSample: 'biologi',
+      docBadge: SCHOOL_SAMPLES.biologi.badge,
+      docTitle: SCHOOL_SAMPLES.biologi.title,
+      paragraphs: [...SCHOOL_SAMPLES.biologi.paragraphs],
+
+      // Dyslexia Adaptive Controls
+      bionicEnabled: true,
+      bionicRatio: 0.45, // 0, 0.35, 0.45, 0.60
+      confusersEnabled: true,
+      paperTint: 'warm-cream',
+      fontFamily: 'lexend',
+      fontSize: 20,
+      letterSpacing: 0.05,
+      wordSpacing: 0.14,
+      lineHeight: 2.05,
+      compareMode: false,
+
+      // Precision Line-Snapping Ruler & Focus Curtain State
+      rulerActive: false,
+      curtainActive: false,
+      linesGeometry: [],
+      activeLineIndex: 0,
+      lineLocked: false,
+
+      // Multi-Layer TTS State
+      sentences: [],
+      words: [],
+      ttsPlaying: false,
+      ttsSessionId: 0,
+      ttsRate: 1.0,
+      currentWordIndex: 0,
+      ttsWordTimer: null,
+      ttsStartWatchdog: null,
+      ttsDelayTimer: null,
+      availableVoices: [],
+      selectedVoiceURI: 'auto',
+      audioCtx: null,
+
+      // Camera Stream
+      cameraStream: null,
+
+      // Homepage Preview Toggles
+      homeSimBionic: true,
+      homeSimConfuser: true,
+      homeSimRuler: true
+    };
+
+    /*************************************************************************
+     * 3. VIEW NAVIGATION (HOMEPAGE <-> WORKSPACE)
+     *************************************************************************/
+    function switchView(targetView) {
+      state.currentView = targetView;
+      const homeEl = document.getElementById('homepage-view');
+      const wsEl = document.getElementById('workspace-view');
+      const topLinks = document.getElementById('homepage-top-links');
+      const btnEnter = document.getElementById('btn-top-enter-workspace');
+      const btnBack = document.getElementById('btn-back-to-home');
+
+      if (targetView === 'homepage') {
+        stopTTS();
+        wsEl.classList.add('view-hidden');
+        homeEl.classList.remove('view-hidden');
+        topLinks.classList.remove('hidden');
+        topLinks.classList.add('md:flex');
+        btnEnter.classList.remove('hidden');
+        btnBack.classList.add('hidden');
+        btnBack.classList.remove('flex');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        homeEl.classList.add('view-hidden');
+        wsEl.classList.remove('view-hidden');
+        topLinks.classList.add('hidden');
+        topLinks.classList.remove('md:flex');
+        btnEnter.classList.add('hidden');
+        btnBack.classList.remove('hidden');
+        btnBack.classList.add('flex');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        requestAnimationFrame(() => {
+          computeVisualLinesGeometry();
+          snapOverlayToLine(state.activeLineIndex, false);
+        });
+      }
+    }
+
+    /*************************************************************************
+     * 4. HOMEPAGE INTERACTIVE COMPARISON PREVIEW
+     *************************************************************************/
+    const HOME_PREVIEW_TEXT = "Perbedaan bentuk huruf b dan d serta p dan q pada dokumen buku cetak berjarak rapat sering membuat mata pelajar disleksia cepat lelah saat membaca paragraf panjang.";
+
+    function renderHomePreview() {
+      const textEl = document.getElementById('home-sim-text');
+      const rulerBar = document.getElementById('home-sim-ruler-bar');
+      const tokens = HOME_PREVIEW_TEXT.split(/\s+/);
+
+      textEl.innerHTML = tokens.map(raw => {
+        const match = raw.match(/^([^a-zA-Z0-9À-ÿ]*)([a-zA-Z0-9À-ÿ'-]+)([^a-zA-Z0-9À-ÿ]*)$/);
+        if (!match) return escapeHtml(raw);
+        const [, pre, core, suf] = match;
+
+        const decorate = (str) => {
+          if (!state.homeSimConfuser) return escapeHtml(str);
+          return str.split('').map(ch => {
+            const l = ch.toLowerCase();
+            if (l === 'b') return `<span class="confuser-b">${escapeHtml(ch)}</span>`;
+            if (l === 'd') return `<span class="confuser-d">${escapeHtml(ch)}</span>`;
+            if (l === 'p') return `<span class="confuser-p">${escapeHtml(ch)}</span>`;
+            if (l === 'q') return `<span class="confuser-q">${escapeHtml(ch)}</span>`;
+            return escapeHtml(ch);
+          }).join('');
+        };
+
+        if (!state.homeSimBionic) {
+          return escapeHtml(pre) + decorate(core) + escapeHtml(suf);
+        }
+        let boldLen = Math.ceil(core.length * 0.45);
+        if (core.length <= 2) boldLen = 1;
+        return `${escapeHtml(pre)}<strong class="bionic-b">${decorate(core.slice(0, boldLen))}</strong><span class="bionic-s">${decorate(core.slice(boldLen))}</span>${escapeHtml(suf)}`;
+      }).join(' ');
+
+      rulerBar.classList.toggle('hidden', !state.homeSimRuler);
+      styleJetBlackPill(document.getElementById('home-sim-bionic'), state.homeSimBionic);
+      styleJetBlackPill(document.getElementById('home-sim-confuser'), state.homeSimConfuser);
+      styleJetBlackPill(document.getElementById('home-sim-ruler'), state.homeSimRuler);
+    }
+
+    function styleJetBlackPill(el, active) {
+      if (!el) return;
+      if (active) {
+        el.classList.remove('bg-[#F6F8FC]', 'bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+        el.classList.add('bg-[#14171A]', 'text-white');
+      } else {
+        el.classList.remove('bg-[#14171A]', 'text-white');
+        el.classList.add('bg-[#F6F8FC]', 'text-slate-700', 'border', 'border-slate-200');
+      }
+    }
+
+    /*************************************************************************
+     * 5. INDONESIAN SYLLABLE SPLITTER & WORD FORMATTERS
+     *************************************************************************/
+    function splitIndonesianSyllables(word) {
+      const clean = word.replace(/[^a-zA-Z]/g, '');
+      if (clean.length <= 3) return clean;
+
+      let processed = clean
+        .replace(/ng/gi, 'ŋ')
+        .replace(/ny/gi, 'ɲ')
+        .replace(/sy/gi, 'ʃ')
+        .replace(/kh/gi, 'x');
+
+      const vowels = 'aiueoAIUEO';
+      const isVowel = (ch) => vowels.includes(ch);
+      let syllables = [];
+      let current = '';
+
+      for (let i = 0; i < processed.length; i++) {
+        current += processed[i];
+        if (isVowel(processed[i])) {
+          if (i + 1 < processed.length && isVowel(processed[i + 1])) {
+            syllables.push(current);
+            current = '';
+          } else if (i + 2 < processed.length && !isVowel(processed[i + 1]) && isVowel(processed[i + 2])) {
+            syllables.push(current);
+            current = '';
+          } else if (i + 3 < processed.length && !isVowel(processed[i + 1]) && !isVowel(processed[i + 2]) && isVowel(processed[i + 3])) {
+            current += processed[i + 1];
+            i++;
+            syllables.push(current);
+            current = '';
+          }
+        }
+      }
+      if (current) {
+        if (syllables.length > 0 && !/[aiueoAIUEO]/.test(current)) {
+          syllables[syllables.length - 1] += current;
+        } else {
+          syllables.push(current);
+        }
+      }
+
+      return syllables
+        .map(s => s.replace(/ŋ/g, 'ng').replace(/ɲ/g, 'ny').replace(/ʃ/g, 'sy').replace(/x/g, 'kh'))
+        .join(' • ');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function decorateMirrorConfusers(charStr) {
+      if (!state.confusersEnabled) return escapeHtml(charStr);
+      return charStr.split('').map(ch => {
+        const lower = ch.toLowerCase();
+        if (lower === 'b') return `<span class="confuser-b">${escapeHtml(ch)}</span>`;
+        if (lower === 'd') return `<span class="confuser-d">${escapeHtml(ch)}</span>`;
+        if (lower === 'p') return `<span class="confuser-p">${escapeHtml(ch)}</span>`;
+        if (lower === 'q') return `<span class="confuser-q">${escapeHtml(ch)}</span>`;
+        return escapeHtml(ch);
+      }).join('');
+    }
+
+    function formatWordHTML(rawWord) {
+      const match = rawWord.match(/^([^a-zA-Z0-9À-ÿ]*)([a-zA-Z0-9À-ÿ'-]+)([^a-zA-Z0-9À-ÿ]*)$/);
+      if (!match) return escapeHtml(rawWord);
+
+      const [, prefix, core, suffix] = match;
+
+      if (!state.bionicEnabled || state.bionicRatio <= 0) {
+        return escapeHtml(prefix) + decorateMirrorConfusers(core) + escapeHtml(suffix);
+      }
+
+      let boldLen = Math.ceil(core.length * state.bionicRatio);
+      if (core.length <= 2) boldLen = 1;
+      if (core.length === 3 && state.bionicRatio <= 0.35) boldLen = 1;
+      boldLen = Math.min(core.length, Math.max(1, boldLen));
+
+      const boldPart = core.slice(0, boldLen);
+      const restPart = core.slice(boldLen);
+
+      return `${escapeHtml(prefix)}<strong class="bionic-b">${decorateMirrorConfusers(boldPart)}</strong><span class="bionic-s">${decorateMirrorConfusers(restPart)}</span>${escapeHtml(suffix)}`;
+    }
+
+    /*************************************************************************
+     * 6. RENDER ADAPTIVE DOCUMENT & COMPUTE VISUAL LINE GEOMETRY
+     *************************************************************************/
+    function renderDocument() {
+      const container = document.getElementById('adaptive-content');
+      const crampedContainer = document.getElementById('cramped-original-text');
+
+      document.getElementById('doc-source-badge').textContent = state.docBadge;
+      document.getElementById('doc-title').textContent = state.docTitle;
+
+      state.sentences = [];
+      state.words = [];
+      let globalWordCounter = 0;
+      let globalSentenceCounter = 0;
+
+      const paragraphHTMLs = state.paragraphs.map((paraText) => {
+        const rawSentences = paraText.match(/[^.!?]+[.!?]+|\s*[^.!?]+$/g) || [paraText];
+
+        const sentenceSpans = rawSentences.map((sText) => {
+          const trimmedSentence = sText.trim();
+          if (!trimmedSentence) return '';
+
+          const sIdx = globalSentenceCounter++;
+          const rawTokens = trimmedSentence.split(/\s+/);
+          const wordIndicesInSentence = [];
+
+          const wordSpans = rawTokens.map((token) => {
+            if (!token) return '';
+            const wIdx = globalWordCounter++;
+            wordIndicesInSentence.push(wIdx);
+
+            state.words.push({
+              globalIndex: wIdx,
+              sentenceIndex: sIdx,
+              rawWord: token,
+              cleanWord: token.replace(/[^a-zA-Z0-9À-ÿ'-]/g, '') || token,
+              lineIndex: 0
+            });
+
+            return `<span class="word-token" data-word-idx="${wIdx}" data-sentence-idx="${sIdx}">${formatWordHTML(token)}</span>`;
+          }).join(' ');
+
+          state.sentences.push({
+            index: sIdx,
+            text: trimmedSentence,
+            wordIndices: wordIndicesInSentence
+          });
+
+          return `<span>${wordSpans}</span>`;
+        }).join(' ');
+
+        return `<p class="mb-6 last:mb-0">${sentenceSpans}</p>`;
+      });
+
+      container.innerHTML = paragraphHTMLs.join('');
+
+      crampedContainer.innerHTML = `
+        <h4 style="font-weight:bold; font-size:14px; margin-bottom:6px; text-transform:uppercase;">${escapeHtml(state.docTitle)}</h4>
+        <p>${state.paragraphs.map(p => escapeHtml(p)).join(' ')}</p>
+      `;
+
+      const totalWords = state.words.length;
+      const estMinutes = Math.max(0.5, Math.round((totalWords / 130) * 10) / 10);
+      document.getElementById('doc-stats-badge').textContent = `${totalWords} kata • ~${estMinutes} menit baca`;
+
+      requestAnimationFrame(() => {
+        computeVisualLinesGeometry();
+        snapOverlayToLine(state.activeLineIndex, false);
+      });
+    }
+
+    function computeVisualLinesGeometry() {
+      const canvasBody = document.getElementById('reading-canvas-body');
+      if (!canvasBody || state.currentView !== 'workspace') return;
+
+      const bodyRect = canvasBody.getBoundingClientRect();
+      const wordEls = canvasBody.querySelectorAll('.word-token');
+      const lines = [];
+
+      wordEls.forEach((el) => {
+        const wIdx = parseInt(el.getAttribute('data-word-idx'), 10);
+        const rect = el.getBoundingClientRect();
+        if (rect.height === 0) return;
+
+        const relTop = rect.top - bodyRect.top;
+        const relBottom = rect.bottom - bodyRect.top;
+        const centerY = (relTop + relBottom) / 2;
+
+        let matchedLine = null;
+        for (let i = 0; i < lines.length; i++) {
+          if (Math.abs(centerY - lines[i].centerY) < 11) {
+            matchedLine = lines[i];
+            break;
+          }
+        }
+
+        if (!matchedLine) {
+          matchedLine = {
+            index: lines.length,
+            top: relTop,
+            bottom: relBottom,
+            centerY: centerY,
+            wordIndices: [wIdx]
+          };
+          lines.push(matchedLine);
+        } else {
+          matchedLine.top = Math.min(matchedLine.top, relTop);
+          matchedLine.bottom = Math.max(matchedLine.bottom, relBottom);
+          matchedLine.centerY = (matchedLine.top + matchedLine.bottom) / 2;
+          matchedLine.wordIndices.push(wIdx);
+        }
+
+        if (state.words[wIdx]) {
+          state.words[wIdx].lineIndex = matchedLine.index;
+        }
+      });
+
+      lines.forEach((line, idx) => {
+        line.index = idx;
+        line.paddedTop = Math.max(0, line.top - 6);
+        line.paddedBottom = line.bottom + 6;
+        line.paddedHeight = Math.max(28, line.paddedBottom - line.paddedTop);
+      });
+
+      state.linesGeometry = lines;
+      if (state.activeLineIndex >= lines.length) {
+        state.activeLineIndex = Math.max(0, lines.length - 1);
+      }
+      updateLineStatusUI();
+    }
+
+    function snapOverlayToLine(lineIdx, shouldSmoothScroll = false) {
+      const rulerEl = document.getElementById('canvas-reading-ruler');
+      const curtainTopEl = document.getElementById('canvas-curtain-top');
+      const curtainBotEl = document.getElementById('canvas-curtain-bottom');
+      const controlsBar = document.getElementById('ruler-floating-controls');
+      const canvasBody = document.getElementById('reading-canvas-body');
+
+      const anyOverlayOn = state.rulerActive || state.curtainActive;
+      controlsBar.classList.toggle('hidden', !anyOverlayOn);
+
+      if (!anyOverlayOn || state.linesGeometry.length === 0) {
+        rulerEl.style.display = 'none';
+        curtainTopEl.style.display = 'none';
+        curtainBotEl.style.display = 'none';
+        return;
+      }
+
+      const clampedIdx = Math.max(0, Math.min(state.linesGeometry.length - 1, lineIdx));
+      state.activeLineIndex = clampedIdx;
+      const line = state.linesGeometry[clampedIdx];
+      updateLineStatusUI();
+
+      if (state.rulerActive) {
+        rulerEl.style.display = 'block';
+        rulerEl.style.top = `${line.paddedTop}px`;
+        rulerEl.style.height = `${line.paddedHeight}px`;
+      } else {
+        rulerEl.style.display = 'none';
+      }
+
+      if (state.curtainActive && canvasBody) {
+        const totalCanvasHeight = canvasBody.offsetHeight;
+        curtainTopEl.style.display = 'block';
+        curtainTopEl.style.top = '0px';
+        curtainTopEl.style.height = `${line.paddedTop}px`;
+
+        curtainBotEl.style.display = 'block';
+        curtainBotEl.style.top = `${line.paddedBottom}px`;
+        curtainBotEl.style.height = `${Math.max(0, totalCanvasHeight - line.paddedBottom)}px`;
+      } else {
+        curtainTopEl.style.display = 'none';
+        curtainBotEl.style.display = 'none';
+      }
+
+      if (shouldSmoothScroll && canvasBody) {
+        const bodyRect = canvasBody.getBoundingClientRect();
+        const lineViewportTop = bodyRect.top + line.paddedTop;
+        const lineViewportBottom = bodyRect.top + line.paddedBottom;
+        if (lineViewportTop < 95 || lineViewportBottom > window.innerHeight - 110) {
+          const targetScrollY = window.scrollY + lineViewportTop - (window.innerHeight * 0.42);
+          window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
+        }
+      }
+    }
+
+    function updateLineStatusUI() {
+      const badge = document.getElementById('line-snap-status-badge');
+      const lockBtn = document.getElementById('btn-line-lock');
+      const lockHint = document.getElementById('line-lock-hint');
+      const total = Math.max(1, state.linesGeometry.length);
+      const current = Math.min(total, state.activeLineIndex + 1);
+
+      badge.textContent = `Baris ${current} / ${total}`;
+
+      if (state.lineLocked) {
+        lockBtn.textContent = '🔒 Baris Terkunci';
+        lockBtn.classList.remove('bg-[#14171A]');
+        lockBtn.classList.add('bg-[#1D74F5]', 'text-white');
+        lockHint.textContent = 'Terkunci pada baris ini (klik tombol atau panah ▲/▼ untuk geser)';
+      } else {
+        lockBtn.textContent = '🔓 Kunci Baris';
+        lockBtn.classList.remove('bg-[#1D74F5]');
+        lockBtn.classList.add('bg-[#14171A]', 'text-white');
+        lockHint.textContent = 'Arahkan ke baris atau klik baris untuk mengunci posisi';
+      }
+    }
+
+    function findNearestLineFromClientY(clientY) {
+      const canvasBody = document.getElementById('reading-canvas-body');
+      if (!canvasBody || state.linesGeometry.length === 0) return 0;
+
+      const bodyRect = canvasBody.getBoundingClientRect();
+      const relY = clientY - bodyRect.top;
+
+      let bestIdx = 0;
+      let minDist = Infinity;
+
+      for (let i = 0; i < state.linesGeometry.length; i++) {
+        const line = state.linesGeometry[i];
+        if (relY >= line.paddedTop && relY <= line.paddedBottom) {
+          return i;
+        }
+        const dist = Math.abs(relY - line.centerY);
+        if (dist < minDist) {
+          minDist = dist;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    /*************************************************************************
+     * 7. TYPOGRAPHY, PAPER TINT & COMPARISON MODE
+     *************************************************************************/
+    function applyTypographyTokens() {
+      const root = document.documentElement;
+      const contentEl = document.getElementById('adaptive-content');
+
+      const fontMap = {
+        lexend: "'Lexend', sans-serif",
+        opendyslexic: "'OpenDyslexic', 'Lexend', sans-serif",
+        atkinson: "'Atkinson Hyperlegible', sans-serif",
+        jakarta: "'Plus Jakarta Sans', 'Inter', sans-serif"
+      };
+
+      root.style.setProperty('--reading-font', fontMap[state.fontFamily] || fontMap.lexend);
+      root.style.setProperty('--reading-size', `${state.fontSize}px`);
+      root.style.setProperty('--reading-letter-spacing', `${state.letterSpacing}em`);
+      root.style.setProperty('--reading-word-spacing', `${state.wordSpacing}em`);
+      root.style.setProperty('--reading-line-height', state.lineHeight);
+
+      contentEl.classList.toggle('font-opendyslexic', state.fontFamily === 'opendyslexic');
+
+      document.getElementById('val-font-size').textContent = `${state.fontSize}px`;
+      document.getElementById('val-letter-spacing').textContent = `${state.letterSpacing.toFixed(2)}em`;
+      document.getElementById('val-line-height').textContent = `${state.lineHeight.toFixed(2)}x`;
+
+      document.getElementById('slider-font-size').value = state.fontSize;
+      document.getElementById('slider-letter-spacing').value = state.letterSpacing;
+      document.getElementById('slider-line-height').value = state.lineHeight;
+
+      requestAnimationFrame(() => {
+        computeVisualLinesGeometry();
+        snapOverlayToLine(state.activeLineIndex, false);
+      });
+    }
+
+    function applyPaperTint(tintName) {
+      state.paperTint = tintName;
+      document.documentElement.setAttribute('data-paper', tintName);
+
+      document.querySelectorAll('.paper-btn').forEach(btn => {
+        const selected = btn.getAttribute('data-paper-set') === tintName;
+        btn.style.borderWidth = selected ? '2px' : '1px';
+        btn.style.borderColor = selected ? '#14171A' : '#E2E8F0';
+      });
+    }
+
+    function toggleCompareMode(forceVal = null) {
+      state.compareMode = forceVal !== null ? forceVal : !state.compareMode;
+      const grid = document.getElementById('reading-viewport-grid');
+      const beforeBox = document.getElementById('cramped-before-container');
+      const afterHeader = document.getElementById('after-comparison-header');
+      const pillBtn = document.getElementById('pill-compare');
+
+      if (state.compareMode) {
+        grid.classList.add('md:grid-cols-2');
+        beforeBox.classList.remove('hidden');
+        beforeBox.classList.add('flex');
+        afterHeader.classList.remove('hidden');
+        afterHeader.classList.add('flex');
+      } else {
+        grid.classList.remove('md:grid-cols-2');
+        beforeBox.classList.add('hidden');
+        beforeBox.classList.remove('flex');
+        afterHeader.classList.add('hidden');
+        afterHeader.classList.remove('flex');
+      }
+      styleJetBlackPill(pillBtn, state.compareMode);
+
+      requestAnimationFrame(() => {
+        computeVisualLinesGeometry();
+        snapOverlayToLine(state.activeLineIndex, false);
+      });
+    }
+
+    /*************************************************************************
+     * 8. MULTI-LAYER TEXT-TO-SPEECH ENGINE (100% GUARANTEED SOUND + SYNC)
+     * Layer 1: Web Speech API (with 60ms cancel delay, global ref, 900ms watchdog)
+     * Layer 2: Cloud Indonesian TTS Audio Stream (translate_tts?tl=id)
+     * Layer 3: Web Audio API Acoustic Word Guide (offline fallback)
+     *************************************************************************/
+    function setEngineBadge(labelText) {
+      const badge = document.getElementById('tts-engine-badge');
+      if (badge) badge.textContent = `Mesin Audio: ${labelText}`;
+    }
+
+    function populateVoicesDropdown() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      state.availableVoices = voices;
+      const select = document.getElementById('tts-voice-select');
+      if (!select) return;
+
+      const prevValue = select.value;
+      select.innerHTML = `<option value="auto">Suara: Otomatis (ID)</option>`;
+
+      // Prioritize Indonesian / Malay voices at the top
+      const sorted = [...voices].sort((a, b) => {
+        const aId = a.lang.toLowerCase().includes('id') ? 0 : (a.lang.toLowerCase().includes('ms') ? 1 : 2);
+        const bId = b.lang.toLowerCase().includes('id') ? 0 : (b.lang.toLowerCase().includes('ms') ? 1 : 2);
+        return aId - bId;
+      });
+
+      sorted.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name.slice(0, 22)} (${v.lang})`;
+        select.appendChild(opt);
+      });
+
+      // Add explicit Cloud Indonesian TTS option
+      const cloudOpt = document.createElement('option');
+      cloudOpt.value = 'cloud-id';
+      cloudOpt.textContent = 'Suara Indonesia Online (Cloud)';
+      select.appendChild(cloudOpt);
+
+      if ([...select.options].some(o => o.value === prevValue)) {
+        select.value = prevValue;
+      }
+    }
+
+    function pickBestVoice() {
+      const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+      if (state.selectedVoiceURI && state.selectedVoiceURI !== 'auto' && state.selectedVoiceURI !== 'cloud-id') {
+        const exact = voices.find(v => v.voiceURI === state.selectedVoiceURI);
+        if (exact) return exact;
+      }
+
+      // Priority list for Indonesian voices
+      return voices.find(v => v.lang.toLowerCase().replace('_', '-').includes('id-id'))
+          || voices.find(v => v.lang.toLowerCase().startsWith('id'))
+          || voices.find(v => /indonesia|gadis|ardi/i.test(v.name))
+          || voices.find(v => v.lang.toLowerCase().startsWith('ms'))
+          || voices.find(v => v.default)
+          || voices[0]
+          || null;
+    }
+
+    function clearAllTTSTimers() {
+      if (state.ttsWordTimer) {
+        clearTimeout(state.ttsWordTimer);
+        state.ttsWordTimer = null;
+      }
+      if (state.ttsStartWatchdog) {
+        clearTimeout(state.ttsStartWatchdog);
+        state.ttsStartWatchdog = null;
+      }
+      if (state.ttsDelayTimer) {
+        clearTimeout(state.ttsDelayTimer);
+        state.ttsDelayTimer = null;
+      }
+    }
+
+    function stopTTS() {
+      state.ttsSessionId++;
+      clearAllTTSTimers();
+
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      window.__activeUtterance = null;
+
+      if (window.__activeCloudAudio) {
+        try {
+          window.__activeCloudAudio.pause();
+          window.__activeCloudAudio.src = '';
+        } catch (e) {}
+        window.__activeCloudAudio = null;
+      }
+
+      state.ttsPlaying = false;
+      updateTTSButtonsUI();
+    }
+
+    function clearWordHighlights() {
+      document.querySelectorAll('.word-token.active-tts-word').forEach(el => el.classList.remove('active-tts-word'));
+    }
+
+    function highlightWordByIndex(wIdx) {
+      if (wIdx < 0 || wIdx >= state.words.length) return;
+      state.currentWordIndex = wIdx;
+      const wordObj = state.words[wIdx];
+
+      clearWordHighlights();
+
+      const wordEl = document.querySelector(`.word-token[data-word-idx="${wIdx}"]`);
+      if (wordEl) {
+        wordEl.classList.add('active-tts-word');
+        const rect = wordEl.getBoundingClientRect();
+        if (rect.top < 110 || rect.bottom > window.innerHeight - 145) {
+          wordEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      // Sync Reading Ruler & Focus Curtain to current line
+      if ((state.rulerActive || state.curtainActive) && typeof wordObj.lineIndex === 'number') {
+        snapOverlayToLine(wordObj.lineIndex, false);
+      }
+
+      const pct = Math.round(((wIdx + 1) / state.words.length) * 100);
+      document.getElementById('tts-live-word').textContent = `Membaca: "${wordObj.cleanWord}"`;
+      document.getElementById('tts-progress-pct').textContent = `${pct}%`;
+    }
+
+    /**
+     * Layer 3 Fallback: Soft Acoustic Tone per word via Web Audio API
+     */
+    function playAcousticWordPulse(wordLength = 5) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!state.audioCtx) state.audioCtx = new AudioContextClass();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340 + Math.min(180, wordLength * 18), state.audioCtx.currentTime);
+
+        gain.gain.setValueAtTime(0.001, state.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08, state.audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, state.audioCtx.currentTime + 0.14);
+
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    /**
+     * Proportional Word Highlight Scheduler (Works across all browsers & audio engines)
+     */
+    function startWordSchedulerForChunk(remainingWordIndices, sessionId, onAllWordsDone, useAcousticTone = false) {
+      let localIdx = 0;
+
+      const stepWord = () => {
+        if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+        if (localIdx >= remainingWordIndices.length) {
+          if (onAllWordsDone) onAllWordsDone();
+          return;
+        }
+
+        const globalIdx = remainingWordIndices[localIdx];
+        highlightWordByIndex(globalIdx);
+
+        const wordStr = state.words[globalIdx]?.cleanWord || 'kata';
+        if (useAcousticTone) {
+          playAcousticWordPulse(wordStr.length);
+        }
+
+        // Proportional duration based on word length & playback speed
+        const estDuration = Math.max(220, (230 + wordStr.length * 42) / state.ttsRate);
+        localIdx++;
+
+        state.ttsWordTimer = setTimeout(stepWord, estDuration);
+      };
+
+      stepWord();
+    }
+
+    function startTTSFromWord(startWordIdx = 0) {
+      stopTTS();
+      if (state.words.length === 0) return;
+
+      // Unlock AudioContext on direct user gesture
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          if (!state.audioCtx) state.audioCtx = new AudioContextClass();
+          if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        }
+      } catch (e) {}
+
+      state.currentWordIndex = Math.max(0, Math.min(state.words.length - 1, startWordIdx));
+      state.ttsPlaying = true;
+      const mySessionId = state.ttsSessionId;
+      updateTTSButtonsUI();
+
+      // 60ms delay after cancel() prevents Chromium/Safari speechSynthesis race condition
+      state.ttsDelayTimer = setTimeout(() => {
+        if (!state.ttsPlaying || state.ttsSessionId !== mySessionId) return;
+        speakSentenceWithMultiLayer(state.currentWordIndex, mySessionId);
+      }, 60);
+    }
+
+    function speakSentenceWithMultiLayer(wordIdx, sessionId) {
+      if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+
+      if (wordIdx >= state.words.length) {
+        stopTTS();
+        clearWordHighlights();
+        document.getElementById('tts-live-word').textContent = 'Selesai membacakan seluruh teks.';
+        document.getElementById('tts-progress-pct').textContent = '100%';
+        return;
+      }
+
+      const startWord = state.words[wordIdx];
+      const sentenceObj = state.sentences[startWord.sentenceIndex];
+      if (!sentenceObj) return;
+
+      const remainingWordIndices = sentenceObj.wordIndices.filter(idx => idx >= wordIdx);
+      const wordsToSpeak = remainingWordIndices.map(idx => state.words[idx].rawWord);
+      const sentenceText = wordsToSpeak.join(' ');
+      const nextSentenceFirstWord = remainingWordIndices[remainingWordIndices.length - 1] + 1;
+
+      // Build character offset map for onboundary accuracy
+      const charOffsets = [];
+      let runningChar = 0;
+      wordsToSpeak.forEach((w, i) => {
+        charOffsets.push({ charIndex: runningChar, globalWordIdx: remainingWordIndices[i] });
+        runningChar += w.length + 1;
+      });
+
+      const forceCloud = state.selectedVoiceURI === 'cloud-id';
+      const hasWebSpeech = ('speechSynthesis' in window) && typeof SpeechSynthesisUtterance !== 'undefined';
+
+      if (!forceCloud && hasWebSpeech) {
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+
+          const utterance = new SpeechSynthesisUtterance(sentenceText);
+          window.__activeUtterance = utterance; // Prevent garbage collection
+
+          const chosenVoice = pickBestVoice();
+          if (chosenVoice) {
+            utterance.voice = chosenVoice;
+            utterance.lang = chosenVoice.lang || 'id-ID';
+          } else {
+            utterance.lang = 'id-ID';
+          }
+          utterance.rate = state.ttsRate;
+          utterance.pitch = 1.0;
+          utterance.volume = 1.0;
+
+          let started = false;
+          let boundarySupported = false;
+
+          // Start proportional word highlight immediately
+          startWordSchedulerForChunk(remainingWordIndices, sessionId, null, false);
+
+          // 900ms Watchdog: if Web Speech API fails to start (silent/sandboxed OS), switch to Layer 2 Cloud TTS
+          state.ttsStartWatchdog = setTimeout(() => {
+            if (!started && state.ttsPlaying && state.ttsSessionId === sessionId) {
+              try { window.speechSynthesis.cancel(); } catch (e) {}
+              if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+              playSentenceViaCloudAudio(sentenceText, remainingWordIndices, nextSentenceFirstWord, sessionId);
+            }
+          }, 900);
+
+          utterance.onstart = () => {
+            started = true;
+            if (state.ttsStartWatchdog) clearTimeout(state.ttsStartWatchdog);
+            const vName = chosenVoice ? chosenVoice.name.slice(0, 18) : 'Sistem ID';
+            setEngineBadge(`Web Speech (${vName})`);
+          };
+
+          utterance.onboundary = (event) => {
+            if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+            if (event.name === 'word' || typeof event.charIndex === 'number') {
+              if (!boundarySupported) {
+                boundarySupported = true;
+                if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+              }
+              let matchedGlobalIdx = remainingWordIndices[0];
+              for (let i = 0; i < charOffsets.length; i++) {
+                if (event.charIndex >= charOffsets[i].charIndex) {
+                  matchedGlobalIdx = charOffsets[i].globalWordIdx;
+                } else {
+                  break;
+                }
+              }
+              highlightWordByIndex(matchedGlobalIdx);
+            }
+          };
+
+          utterance.onend = () => {
+            if (state.ttsStartWatchdog) clearTimeout(state.ttsStartWatchdog);
+            if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+            if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+            speakSentenceWithMultiLayer(nextSentenceFirstWord, sessionId);
+          };
+
+          utterance.onerror = () => {
+            if (state.ttsStartWatchdog) clearTimeout(state.ttsStartWatchdog);
+            if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+            if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+            playSentenceViaCloudAudio(sentenceText, remainingWordIndices, nextSentenceFirstWord, sessionId);
+          };
+
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch (err) {
+          // Fall through to Layer 2 Cloud Audio
+        }
+      }
+
+      // Layer 2: Cloud Indonesian TTS Audio Stream
+      playSentenceViaCloudAudio(sentenceText, remainingWordIndices, nextSentenceFirstWord, sessionId);
+    }
+
+    /**
+     * Layer 2 Fallback: Cloud Indonesian TTS Audio Stream (translate_tts?tl=id)
+     */
+    function playSentenceViaCloudAudio(sentenceText, remainingWordIndices, nextSentenceFirstWord, sessionId) {
+      if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+
+      const trimmedQuery = sentenceText.slice(0, 195);
+      const ttsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=id&q=${encodeURIComponent(trimmedQuery)}`;
+
+      try {
+        const audio = new Audio(ttsUrl);
+        window.__activeCloudAudio = audio;
+        audio.playbackRate = state.ttsRate;
+
+        let cloudStarted = false;
+        startWordSchedulerForChunk(remainingWordIndices, sessionId, null, false);
+
+        const cloudWatchdog = setTimeout(() => {
+          if (!cloudStarted && state.ttsPlaying && state.ttsSessionId === sessionId) {
+            if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+            playSentenceViaAcousticFallback(remainingWordIndices, nextSentenceFirstWord, sessionId);
+          }
+        }, 1800);
+
+        audio.onplaying = () => {
+          cloudStarted = true;
+          clearTimeout(cloudWatchdog);
+          setEngineBadge('Cloud TTS Indonesia');
+        };
+
+        audio.onended = () => {
+          clearTimeout(cloudWatchdog);
+          if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+          if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+          speakSentenceWithMultiLayer(nextSentenceFirstWord, sessionId);
+        };
+
+        audio.onerror = () => {
+          clearTimeout(cloudWatchdog);
+          if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+          if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+          playSentenceViaAcousticFallback(remainingWordIndices, nextSentenceFirstWord, sessionId);
+        };
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            clearTimeout(cloudWatchdog);
+            if (state.ttsWordTimer) clearTimeout(state.ttsWordTimer);
+            playSentenceViaAcousticFallback(remainingWordIndices, nextSentenceFirstWord, sessionId);
+          });
+        }
+      } catch (e) {
+        playSentenceViaAcousticFallback(remainingWordIndices, nextSentenceFirstWord, sessionId);
+      }
+    }
+
+    /**
+     * Layer 3 Fallback: Offline Web Audio API Acoustic Word Guide
+     */
+    function playSentenceViaAcousticFallback(remainingWordIndices, nextSentenceFirstWord, sessionId) {
+      if (!state.ttsPlaying || state.ttsSessionId !== sessionId) return;
+      setEngineBadge('Panduan Ritme Audio (Offline)');
+      startWordSchedulerForChunk(
+        remainingWordIndices,
+        sessionId,
+        () => {
+          if (state.ttsPlaying && state.ttsSessionId === sessionId) {
+            speakSentenceWithMultiLayer(nextSentenceFirstWord, sessionId);
+          }
+        },
+        true
+      );
+    }
+
+    function speakSingleWord(wordText) {
+      stopTTS();
+      const clean = wordText.trim();
+      if (!clean) return;
+
+      const forceCloud = state.selectedVoiceURI === 'cloud-id';
+      if (!forceCloud && ('speechSynthesis' in window)) {
+        try {
+          window.speechSynthesis.cancel();
+          setTimeout(() => {
+            const u = new SpeechSynthesisUtterance(clean);
+            window.__activeUtterance = u;
+            const v = pickBestVoice();
+            if (v) {
+              u.voice = v;
+              u.lang = v.lang || 'id-ID';
+            } else {
+              u.lang = 'id-ID';
+            }
+            u.rate = 0.85;
+            u.onerror = () => playSingleWordCloudOrTone(clean);
+            window.speechSynthesis.speak(u);
+          }, 50);
+          return;
+        } catch (e) {}
+      }
+      playSingleWordCloudOrTone(clean);
+    }
+
+    function playSingleWordCloudOrTone(cleanWord) {
+      try {
+        const audio = new Audio(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=id&q=${encodeURIComponent(cleanWord)}`);
+        window.__activeCloudAudio = audio;
+        audio.play().catch(() => playAcousticWordPulse(cleanWord.length));
+      } catch (e) {
+        playAcousticWordPulse(cleanWord.length);
+      }
+    }
+
+    function updateTTSButtonsUI() {
+      const playIcon = document.getElementById('icon-tts-play');
+      const pauseIcon = document.getElementById('icon-tts-pause');
+      const label = document.getElementById('label-tts-play');
+      const pulse = document.getElementById('tts-pulse-dot');
+
+      if (state.ttsPlaying) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        label.textContent = 'Jeda Suara';
+        pulse.className = 'w-2.5 h-2.5 rounded-full bg-[#1D74F5] animate-ping shrink-0';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        label.textContent = state.currentWordIndex > 0 && state.currentWordIndex < state.words.length - 1 ? 'Lanjut Baca' : 'Bacakan Teks';
+        pulse.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
+      }
+    }
+
+    /*************************************************************************
+     * 9. REAL PDF.JS & TESSERACT.JS OCR EXTRACTION
+     *************************************************************************/
+    function showProgressBanner(title, detail, stage, percent) {
+      const banner = document.getElementById('ocr-progress-banner');
+      banner.classList.remove('hidden');
+      document.getElementById('ocr-status-title').textContent = title;
+      document.getElementById('ocr-status-detail').textContent = detail;
+      document.getElementById('ocr-stage-label').textContent = stage;
+      document.getElementById('ocr-percent-label').textContent = `${percent}%`;
+      document.getElementById('ocr-progress-bar').style.width = `${percent}%`;
+    }
+
+    function hideProgressBanner() {
+      document.getElementById('ocr-progress-banner').classList.add('hidden');
+    }
+
+    async function processImageWithOCR(imageSource, sourceLabel = 'Hasil Pindai OCR') {
+      stopTTS();
+      switchView('workspace');
+      showProgressBanner(
+        'Memindai Teks dengan OCR Tesseract.js...',
+        'Mengubah foto halaman buku menjadi tampilan baca ramah disleksia',
+        'Memulai OCR',
+        10
+      );
+
+      try {
+        const result = await Tesseract.recognize(
+          imageSource,
+          'ind',
+          {
+            logger: (m) => {
+              if (m.status) {
+                const pct = Math.round((m.progress || 0) * 100);
+                showProgressBanner(
+                  'Memindai Teks dengan OCR Tesseract.js...',
+                  `Tahap: ${m.status}`,
+                  'Mengenali Huruf',
+                  pct
+                );
+              }
+            }
+          }
+        );
+
+        const extractedText = (result.data && result.data.text) ? result.data.text.trim() : '';
+        if (!extractedText || extractedText.length < 5) {
+          throw new Error('Teks tidak terbaca jelas.');
+        }
+
+        applyExtractedTextToWorkspace(extractedText, sourceLabel, 'Dokumen Hasil Pindai Buku (OCR)');
+      } catch (err) {
+        console.error('OCR Error:', err);
+        showProgressBanner(
+          'Teks Tidak Terbaca Jelas',
+          'Pastikan pencahayaan cukup terang dan tulisan berada di dalam bingkai.',
+          'Selesai',
+          100
+        );
+        setTimeout(hideProgressBanner, 3000);
+        return;
+      }
+
+      hideProgressBanner();
+    }
+
+    async function processPDFFile(file) {
+      stopTTS();
+      switchView('workspace');
+      showProgressBanner(
+        `Membuka Dokumen PDF: ${file.name}`,
+        'Mengekstrak teks PDF multi-halaman dengan PDF.js...',
+        'Membaca PDF',
+        15
+      );
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const maxPages = Math.min(pdf.numPages, 6);
+        let fullText = '';
+
+        for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+          const pct = Math.round((pageNum / maxPages) * 90);
+          showProgressBanner(
+            `Mengekstrak Teks PDF (${file.name})`,
+            `Memproses halaman ${pageNum} dari ${maxPages}...`,
+            `Halaman ${pageNum}/${maxPages}`,
+            pct
+          );
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str).join(' ');
+          fullText += pageText + '\n\n';
+        }
+
+        if (fullText.trim().length < 15) {
+          showProgressBanner(
+            'PDF Berupa Hasil Scan Gambar — Menjalankan OCR...',
+            'Memindai halaman pertama PDF dengan Tesseract.js...',
+            'Konversi Gambar',
+            35
+          );
+          const page = await pdf.getPage(1);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = viewport.width;
+          tempCanvas.height = viewport.height;
+          const ctx = tempCanvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          await processImageWithOCR(tempCanvas, `PDF Hasil Scan OCR • ${file.name}`);
+          return;
+        }
+
+        applyExtractedTextToWorkspace(
+          fullText,
+          `Dokumen PDF (${pdf.numPages} Hal) • ${file.name}`,
+          file.name.replace(/\.pdf$/i, '')
+        );
+        hideProgressBanner();
+      } catch (err) {
+        console.error('PDF Error:', err);
+        hideProgressBanner();
+      }
+    }
+
+    function applyExtractedTextToWorkspace(rawText, badgeLabel, titleLabel) {
+      const cleanedLines = rawText
+        .replace(/\r\n/g, '\n')
+        .split(/\n{2,}/)
+        .map(p => p.replace(/\s+/g, ' ').trim())
+        .filter(p => p.length > 2);
+
+      let finalParagraphs = cleanedLines;
+      if (finalParagraphs.length === 1 && finalParagraphs[0].length > 340) {
+        const allSentences = finalParagraphs[0].match(/[^.!?]+[.!?]+|\s*[^.!?]+$/g) || [finalParagraphs[0]];
+        finalParagraphs = [];
+        for (let i = 0; i < allSentences.length; i += 3) {
+          finalParagraphs.push(allSentences.slice(i, i + 3).join(' ').trim());
+        }
+      }
+
+      state.docBadge = badgeLabel;
+      state.docTitle = titleLabel;
+      state.paragraphs = finalParagraphs.length > 0 ? finalParagraphs : [rawText.trim()];
+      state.currentWordIndex = 0;
+      state.activeLineIndex = 0;
+      clearSampleTabHighlights();
+      switchView('workspace');
+      renderDocument();
+    }
+
+    function clearSampleTabHighlights() {
+      document.querySelectorAll('.sample-tab-btn').forEach(btn => {
+        btn.classList.remove('bg-[#1D74F5]', 'text-white');
+        btn.classList.add('bg-white', 'text-slate-700');
+      });
+    }
+
+    /*************************************************************************
+     * 10. CAMERA MODAL & PRINTED BOOK PAGE SIMULATOR
+     *************************************************************************/
+    async function openCameraModal() {
+      const modal = document.getElementById('camera-modal');
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      const placeholder = document.getElementById('camera-placeholder');
+
+      modal.classList.remove('hidden');
+      canvas.classList.add('hidden');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        state.cameraStream = stream;
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      } catch (err) {
+        video.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+      }
+    }
+
+    function closeCameraModal() {
+      const modal = document.getElementById('camera-modal');
+      modal.classList.add('hidden');
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+      }
+    }
+
+    function generateSimulatedTextbookCanvas() {
+      const canvas = document.getElementById('camera-canvas');
+      canvas.width = 1100;
+      canvas.height = 660;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#F7F4EB';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#14171A';
+      ctx.font = 'bold 22px Georgia, serif';
+      ctx.fillText('BAB 5: SISTEM PERNAPASAN PADA MANUSIA', 60, 75);
+
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(60, 92);
+      ctx.lineTo(1040, 92);
+      ctx.stroke();
+
+      ctx.fillStyle = '#111111';
+      ctx.font = '24px Arial, sans-serif';
+      const lines = [
+        'Pernapasan adalah proses pengambilan gas oksigen dari udara bebas',
+        'dan pengeluaran karbon dioksida melalui organ paru-paru manusia.',
+        'Udara masuk melewati rongga hidung untuk disaring debu halus serta',
+        'dihangatkan suhunya sebelum menuju batang tenggorokan atau trakea.',
+        '',
+        'Di dalam alveolus paru-paru terjadi pertukaran oksigen ke dalam',
+        'pembuluh darah kapiler yang kemudian diedarkan ke seluruh sel tubuh',
+        'untuk menghasilkan energi bagi aktivitas belajar setiap hari.'
+      ];
+
+      let y = 150;
+      lines.forEach(line => {
+        ctx.fillText(line, 60, y);
+        y += 46;
+      });
+
+      return canvas;
+    }
+
+    /*************************************************************************
+     * 11. EVENT LISTENERS & INITIALIZATION
+     *************************************************************************/
+    document.addEventListener('DOMContentLoaded', () => {
+      renderHomePreview();
+      applyTypographyTokens();
+      applyPaperTint('warm-cream');
+      renderDocument();
+
+      if ('speechSynthesis' in window) {
+        populateVoicesDropdown();
+        window.speechSynthesis.onvoiceschanged = () => populateVoicesDropdown();
+      }
+
+      const fileInput = document.getElementById('file-upload-input');
+
+      // Top Header Navigation
+      document.getElementById('nav-logo-home').addEventListener('click', () => switchView('homepage'));
+      document.getElementById('btn-back-to-home').addEventListener('click', () => switchView('homepage'));
+      document.getElementById('btn-top-enter-workspace').addEventListener('click', () => switchView('workspace'));
+
+      // Homepage CTAs
+      document.getElementById('hero-btn-start-now').addEventListener('click', () => switchView('workspace'));
+      document.getElementById('cta-final-sample').addEventListener('click', () => switchView('workspace'));
+      document.getElementById('cta-final-pdf').addEventListener('click', () => fileInput.click());
+      document.getElementById('cta-final-ocr').addEventListener('click', openCameraModal);
+
+      // Homepage Interactive Comparison Toggles
+      document.getElementById('home-sim-bionic').addEventListener('click', () => {
+        state.homeSimBionic = !state.homeSimBionic;
+        renderHomePreview();
+      });
+      document.getElementById('home-sim-confuser').addEventListener('click', () => {
+        state.homeSimConfuser = !state.homeSimConfuser;
+        renderHomePreview();
+      });
+      document.getElementById('home-sim-ruler').addEventListener('click', () => {
+        state.homeSimRuler = !state.homeSimRuler;
+        renderHomePreview();
+      });
+
+      // Workspace Source Tabs & Upload Buttons
+      document.querySelectorAll('.sample-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopTTS();
+          const key = btn.getAttribute('data-sample');
+          const doc = SCHOOL_SAMPLES[key];
+          if (!doc) return;
+          state.activeSample = key;
+          state.docBadge = doc.badge;
+          state.docTitle = doc.title;
+          state.paragraphs = [...doc.paragraphs];
+          state.currentWordIndex = 0;
+          state.activeLineIndex = 0;
+
+          document.querySelectorAll('.sample-tab-btn').forEach(b => {
+            const isSelf = b === btn;
+            b.classList.toggle('bg-[#1D74F5]', isSelf);
+            b.classList.toggle('text-white', isSelf);
+            b.classList.toggle('bg-white', !isSelf);
+            b.classList.toggle('text-slate-700', !isSelf);
+          });
+          renderDocument();
+        });
+      });
+
+      document.getElementById('ws-btn-upload-pdf').addEventListener('click', () => fileInput.click());
+      document.getElementById('ws-btn-camera-ocr').addEventListener('click', openCameraModal);
+      document.getElementById('ws-hero-quick-ocr').addEventListener('click', openCameraModal);
+      document.getElementById('ws-btn-paste-text').addEventListener('click', () => {
+        document.getElementById('custom-text-modal').classList.remove('hidden');
+      });
+
+      // Jet-Black Pill Controls in Workspace
+      document.getElementById('pill-bionic').addEventListener('click', (e) => {
+        state.bionicEnabled = !state.bionicEnabled;
+        if (state.bionicEnabled && state.bionicRatio === 0) state.bionicRatio = 0.45;
+        styleJetBlackPill(e.currentTarget, state.bionicEnabled);
+        updateBionicLevelPills();
+        renderDocument();
+      });
+
+      function updateBionicLevelPills() {
+        document.querySelectorAll('.bionic-level-btn').forEach(btn => {
+          const lvl = parseFloat(btn.getAttribute('data-bionic-level'));
+          const active = (!state.bionicEnabled && lvl === 0) || (state.bionicEnabled && lvl === state.bionicRatio);
+          styleJetBlackPill(btn, active);
+        });
+      }
+
+      document.querySelectorAll('.bionic-level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lvl = parseFloat(btn.getAttribute('data-bionic-level'));
+          if (lvl === 0) {
+            state.bionicEnabled = false;
+            state.bionicRatio = 0;
+          } else {
+            state.bionicEnabled = true;
+            state.bionicRatio = lvl;
+          }
+          styleJetBlackPill(document.getElementById('pill-bionic'), state.bionicEnabled);
+          updateBionicLevelPills();
+          renderDocument();
+        });
+      });
+
+      // Precision Reading Ruler Pill
+      document.getElementById('pill-ruler').addEventListener('click', (e) => {
+        state.rulerActive = !state.rulerActive;
+        styleJetBlackPill(e.currentTarget, state.rulerActive);
+        computeVisualLinesGeometry();
+        snapOverlayToLine(state.activeLineIndex, false);
+      });
+
+      // Precision Focus Curtain Pill
+      document.getElementById('pill-curtain').addEventListener('click', (e) => {
+        state.curtainActive = !state.curtainActive;
+        styleJetBlackPill(e.currentTarget, state.curtainActive);
+        computeVisualLinesGeometry();
+        snapOverlayToLine(state.activeLineIndex, false);
+      });
+
+      // Mirror Confusers Pill
+      document.getElementById('pill-confusers').addEventListener('click', (e) => {
+        state.confusersEnabled = !state.confusersEnabled;
+        styleJetBlackPill(e.currentTarget, state.confusersEnabled);
+        renderDocument();
+      });
+
+      // Typography & Paper Drawer Pill
+      document.getElementById('pill-typography-drawer').addEventListener('click', (e) => {
+        const drawer = document.getElementById('drawer-typography');
+        const isOpen = !drawer.classList.contains('hidden');
+        drawer.classList.toggle('hidden', isOpen);
+        styleJetBlackPill(e.currentTarget, !isOpen);
+        requestAnimationFrame(() => {
+          computeVisualLinesGeometry();
+          snapOverlayToLine(state.activeLineIndex, false);
+        });
+      });
+
+      // Compare Mode Pill
+      document.getElementById('pill-compare').addEventListener('click', () => {
+        toggleCompareMode();
+      });
+
+      // LINE-SNAPPING INTERACTIONS
+      const canvasBody = document.getElementById('reading-canvas-body');
+
+      canvasBody.addEventListener('mousemove', (e) => {
+        if ((!state.rulerActive && !state.curtainActive) || state.lineLocked || state.ttsPlaying) return;
+        const nearestIdx = findNearestLineFromClientY(e.clientY);
+        if (nearestIdx !== state.activeLineIndex) {
+          snapOverlayToLine(nearestIdx, false);
+        }
+      });
+
+      canvasBody.addEventListener('click', (e) => {
+        if (!state.rulerActive && !state.curtainActive) return;
+        const clickedIdx = findNearestLineFromClientY(e.clientY);
+        state.lineLocked = true;
+        snapOverlayToLine(clickedIdx, false);
+      });
+
+      document.getElementById('btn-line-lock').addEventListener('click', () => {
+        state.lineLocked = !state.lineLocked;
+        updateLineStatusUI();
+      });
+
+      document.getElementById('btn-line-prev').addEventListener('click', () => {
+        state.lineLocked = true;
+        snapOverlayToLine(state.activeLineIndex - 1, true);
+      });
+
+      document.getElementById('btn-line-next').addEventListener('click', () => {
+        state.lineLocked = true;
+        snapOverlayToLine(state.activeLineIndex + 1, true);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (state.currentView === 'workspace' && (state.rulerActive || state.curtainActive)) {
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            state.lineLocked = true;
+            snapOverlayToLine(state.activeLineIndex - 1, true);
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            state.lineLocked = true;
+            snapOverlayToLine(state.activeLineIndex + 1, true);
+          }
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.currentView === 'workspace') {
+          computeVisualLinesGeometry();
+          snapOverlayToLine(state.activeLineIndex, false);
+        }
+      });
+
+      // Typography & Paper Controls
+      document.querySelectorAll('.font-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.fontFamily = btn.getAttribute('data-font');
+          document.querySelectorAll('.font-btn').forEach(b => {
+            styleJetBlackPill(b, b.getAttribute('data-font') === state.fontFamily);
+          });
+          applyTypographyTokens();
+        });
+      });
+
+      document.querySelectorAll('.paper-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyPaperTint(btn.getAttribute('data-paper-set'));
+        });
+      });
+
+      document.getElementById('slider-font-size').addEventListener('input', (e) => {
+        state.fontSize = parseInt(e.target.value, 10);
+        applyTypographyTokens();
+      });
+      document.getElementById('slider-letter-spacing').addEventListener('input', (e) => {
+        state.letterSpacing = parseFloat(e.target.value);
+        applyTypographyTokens();
+      });
+      document.getElementById('slider-line-height').addEventListener('input', (e) => {
+        state.lineHeight = parseFloat(e.target.value);
+        applyTypographyTokens();
+      });
+
+      document.getElementById('btn-reset-settings').addEventListener('click', () => {
+        state.bionicEnabled = true;
+        state.bionicRatio = 0.45;
+        state.confusersEnabled = true;
+        state.rulerActive = false;
+        state.curtainActive = false;
+        state.lineLocked = false;
+        state.fontFamily = 'lexend';
+        state.fontSize = 20;
+        state.letterSpacing = 0.05;
+        state.lineHeight = 2.05;
+        applyPaperTint('warm-cream');
+        toggleCompareMode(false);
+        styleJetBlackPill(document.getElementById('pill-bionic'), true);
+        styleJetBlackPill(document.getElementById('pill-ruler'), false);
+        styleJetBlackPill(document.getElementById('pill-curtain'), false);
+        styleJetBlackPill(document.getElementById('pill-confusers'), true);
+        updateBionicLevelPills();
+        document.querySelectorAll('.font-btn').forEach(b => {
+          styleJetBlackPill(b, b.getAttribute('data-font') === 'lexend');
+        });
+        applyTypographyTokens();
+        renderDocument();
+      });
+
+      // Word Click -> Instant Syllable Breakdown Popover
+      let selectedPopoverWordIdx = 0;
+      const popover = document.getElementById('word-popover');
+
+      document.getElementById('adaptive-content').addEventListener('click', (e) => {
+        const wordSpan = e.target.closest('.word-token');
+        if (!wordSpan) return;
+
+        const wIdx = parseInt(wordSpan.getAttribute('data-word-idx'), 10);
+        const wordObj = state.words[wIdx];
+        if (!wordObj) return;
+
+        selectedPopoverWordIdx = wIdx;
+        highlightWordByIndex(wIdx);
+
+        document.getElementById('popover-syllables').textContent = splitIndonesianSyllables(wordObj.cleanWord);
+
+        const rect = wordSpan.getBoundingClientRect();
+        popover.classList.remove('hidden');
+        const popTop = Math.max(12, rect.top - 115);
+        const popLeft = Math.min(window.innerWidth - 265, Math.max(12, rect.left - 20));
+        popover.style.top = `${popTop}px`;
+        popover.style.left = `${popLeft}px`;
+      });
+
+      document.getElementById('close-popover-btn').addEventListener('click', () => popover.classList.add('hidden'));
+      document.getElementById('popover-speak-word').addEventListener('click', () => {
+        const wordObj = state.words[selectedPopoverWordIdx];
+        if (wordObj) speakSingleWord(wordObj.cleanWord);
+      });
+      document.getElementById('popover-speak-from-here').addEventListener('click', () => {
+        popover.classList.add('hidden');
+        startTTSFromWord(selectedPopoverWordIdx);
+      });
+      document.addEventListener('mousedown', (e) => {
+        if (!popover.contains(e.target) && !e.target.closest('.word-token')) {
+          popover.classList.add('hidden');
+        }
+      });
+
+      // Multi-Layer TTS Audio Controls
+      document.getElementById('btn-tts-play').addEventListener('click', () => {
+        if (state.ttsPlaying) {
+          stopTTS();
+        } else {
+          const startIdx = (state.currentWordIndex >= state.words.length - 1) ? 0 : state.currentWordIndex;
+          startTTSFromWord(startIdx);
+        }
+      });
+
+      document.getElementById('btn-tts-stop').addEventListener('click', () => {
+        stopTTS();
+        state.currentWordIndex = 0;
+        clearWordHighlights();
+        document.getElementById('tts-live-word').textContent = 'Siap membacakan kata per kata (Bahasa Indonesia)';
+        document.getElementById('tts-progress-pct').textContent = '0%';
+      });
+
+      document.getElementById('btn-tts-test').addEventListener('click', () => {
+        document.getElementById('tts-live-word').textContent = 'Menguji suara: "Halo, selamat belajar bersama Bionik titik id"';
+        speakSingleWord('Halo, selamat belajar bersama Bionik titik id');
+      });
+
+      document.getElementById('tts-voice-select').addEventListener('change', (e) => {
+        state.selectedVoiceURI = e.target.value;
+        if (state.ttsPlaying) {
+          startTTSFromWord(state.currentWordIndex);
+        }
+      });
+
+      document.getElementById('tts-rate-select').addEventListener('change', (e) => {
+        state.ttsRate = parseFloat(e.target.value);
+        if (state.ttsPlaying) {
+          startTTSFromWord(state.currentWordIndex);
+        }
+      });
+
+      // File Upload (PDF & Image)
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          await processPDFFile(file);
+        } else if (file.type.startsWith('image/')) {
+          await processImageWithOCR(file, `Foto Unggahan OCR • ${file.name}`);
+        }
+        fileInput.value = '';
+      });
+
+      // Camera Modal & Simulator
+      document.getElementById('btn-close-camera').addEventListener('click', closeCameraModal);
+      document.getElementById('btn-capture-photo').addEventListener('click', async () => {
+        const video = document.getElementById('camera-video');
+        const canvas = document.getElementById('camera-canvas');
+
+        if (state.cameraStream && !video.classList.contains('hidden')) {
+          canvas.width = video.videoWidth || 1280;
+          canvas.height = video.videoHeight || 720;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          closeCameraModal();
+          await processImageWithOCR(canvas, 'Hasil Potret Kamera (OCR)');
+        } else {
+          const simCanvas = generateSimulatedTextbookCanvas();
+          closeCameraModal();
+          await processImageWithOCR(simCanvas, 'Hasil Pindai OCR • Bab 5 Sistem Pernapasan');
+        }
+      });
+
+      document.getElementById('btn-simulate-book-ocr').addEventListener('click', async () => {
+        const simCanvas = generateSimulatedTextbookCanvas();
+        const video = document.getElementById('camera-video');
+        const placeholder = document.getElementById('camera-placeholder');
+        video.classList.add('hidden');
+        placeholder.classList.add('hidden');
+        simCanvas.classList.remove('hidden');
+
+        setTimeout(async () => {
+          closeCameraModal();
+          await processImageWithOCR(simCanvas, 'Hasil Pindai OCR Buku Cetak • Bab 5 Pernapasan');
+        }, 550);
+      });
+
+      // Custom Text Modal
+      const customModal = document.getElementById('custom-text-modal');
+      document.getElementById('btn-close-custom-text').addEventListener('click', () => customModal.classList.add('hidden'));
+      document.getElementById('btn-apply-custom-text').addEventListener('click', () => {
+        const title = document.getElementById('input-custom-title').value.trim() || 'Bacaan Kustom';
+        const body = document.getElementById('input-custom-body').value.trim();
+        if (body.length > 0) {
+          applyExtractedTextToWorkspace(body, 'Teks Input Sendiri', title);
+          customModal.classList.add('hidden');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
+```
